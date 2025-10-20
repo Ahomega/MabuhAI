@@ -1,40 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:padding="24dp"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:padding="16dp">
 
     <LinearLayout
         android:orientation="vertical"
+        android:gravity="center_horizontal"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
+        <!-- ECG Chart -->
+        <com.github.mikephil.charting.charts.LineChart
+            android:id="@+id/ecgChart"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginBottom="16dp" />
+
+        <!-- PPG Display -->
+        <TextView
+            android:id="@+id/tvPPG"
+            android:text="PPG: --/--"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp"
+            android:layout_height="wrap_content"
+            android:layout_width="wrap_content" />
+
+        <!-- Heart Status -->
         <TextView
             android:id="@+id/tvHeartStatus"
             android:text="Heart Status: --"
             android:textSize="18sp"
-            android:layout_width="wrap_content"
+            android:textStyle="bold"
+            android:layout_marginBottom="24dp"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"/>
+            android:layout_width="wrap_content" />
 
+        <!-- Family Linking -->
         <EditText
             android:id="@+id/editTextFamilyEmail"
-            android:hint="Family Email"
+            android:hint="Enter family email"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"/>
+            android:layout_height="wrap_content"
+            android:inputType="textEmailAddress"
+            android:layout_marginBottom="8dp" />
 
         <Button
             android:id="@+id/buttonLinkFamily"
             android:text="Link Family"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"/>
+            android:layout_marginBottom="16dp" />
 
+        <!-- Chat -->
         <Button
             android:id="@+id/buttonChat"
-            android:text="Open Chat"
+            android:text="Chat"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"/>
+            android:layout_height="wrap_content" />
+
     </LinearLayout>
 </ScrollView>

@@ -4,11 +4,13 @@ import android.app.ProgressDialog
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.widget.Button
-import android.widget.EditText
-import android.widget.TextView
-import android.widget.Toast
+import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import com.github.mikephil.charting.charts.LineChart
+import com.github.mikephil.charting.components.XAxis
+import com.github.mikephil.charting.data.Entry
+import com.github.mikephil.charting.data.LineData
+import com.github.mikephil.charting.data.LineDataSet
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
@@ -18,6 +20,10 @@ class PatientHomeActivity : AppCompatActivity() {
     private lateinit var linkedUid: String
     private lateinit var db: DatabaseReference
 
+    private lateinit var tvHeartStatus: TextView
+    private lateinit var tvPPG: TextView
+    private lateinit var ecgChart: LineChart
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_patient_home)
@@ -25,12 +31,15 @@ class PatientHomeActivity : AppCompatActivity() {
         currentUserUid = FirebaseAuth.getInstance().currentUser!!.uid
         db = FirebaseDatabase.getInstance().reference.child("users")
 
-        val tvHeartStatus = findViewById<TextView>(R.id.tvHeartStatus)
+        tvHeartStatus = findViewById(R.id.tvHeartStatus)
+        tvPPG = findViewById(R.id.tvPPG)
+        ecgChart = findViewById(R.id.ecgChart)
+
         val btnLinkFamily = findViewById<Button>(R.id.buttonLinkFamily)
         val familyEmailInput = findViewById<EditText>(R.id.editTextFamilyEmail)
         val chatBtn = findViewById<Button>(R.id.buttonChat)
 
-        tvHeartStatus.text = "Heart Status: Normal" // temporary placeholder
+        tvHeartStatus.text = "Heart Status: Normal"
 
         btnLinkFamily.setOnClickListener {
             val familyEmailRaw = familyEmailInput.text.toString().trim()
@@ -54,6 +63,55 @@ class PatientHomeActivity : AppCompatActivity() {
         db.child(currentUserUid).child("linkedFamilyId").get().addOnSuccessListener {
             linkedUid = it.getValue(String::class.java) ?: ""
         }
+
+        // start listening to ECG and PPG
+        startRealtimeMonitoring()
+    }
+
+    private fun startRealtimeMonitoring() {
+        val userRef = db.child(currentUserUid)
+
+        userRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                // ECG
+                val ecgValues = mutableListOf<Entry>()
+                snapshot.child("ecg").children.forEachIndexed { index, child ->
+                    val value = child.getValue(Double::class.java)
+                    if (value != null) ecgValues.add(Entry(index.toFloat(), value.toFloat()))
+                }
+                updateECGChart(ecgValues)
+
+                // PPG
+                val systolic = snapshot.child("ppg/systolic").getValue(Int::class.java) ?: 0
+                val diastolic = snapshot.child("ppg/diastolic").getValue(Int::class.java) ?: 0
+                tvPPG.text = "PPG: $systolic/$diastolic"
+
+                // Optional: derive heart status
+                if (systolic in 90..130 && diastolic in 60..90) {
+                    tvHeartStatus.text = "Heart Status: Normal"
+                } else {
+                    tvHeartStatus.text = "Heart Status: Irregular"
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.e("Firebase", "Failed to read ECG/PPG: ${error.message}")
+            }
+        })
+    }
+
+    private fun updateECGChart(data: List<Entry>) {
+        val dataSet = LineDataSet(data, "ECG Reading")
+        dataSet.lineWidth = 2f
+        dataSet.setDrawCircles(false)
+        dataSet.color = getColor(android.R.color.holo_red_dark)
+
+        val lineData = LineData(dataSet)
+        ecgChart.data = lineData
+        ecgChart.description.isEnabled = false
+        ecgChart.xAxis.position = XAxis.XAxisPosition.BOTTOM
+        ecgChart.axisRight.isEnabled = false
+        ecgChart.invalidate()
     }
 
     private fun linkFamily(familyEmail: String) {
@@ -67,7 +125,6 @@ class PatientHomeActivity : AppCompatActivity() {
         progressDialog.setCancelable(false)
         progressDialog.show()
 
-        // Ensure email is in the same format used during registration
         val normalizedEmail = familyEmail.trim().lowercase()
 
         db.orderByChild("email").equalTo(normalizedEmail).get()
@@ -79,7 +136,6 @@ class PatientHomeActivity : AppCompatActivity() {
                     return@addOnSuccessListener
                 }
 
-                // Get the first result
                 val familyUid = snapshot.children.first().key
                 val familyData = snapshot.children.first().value
                 if (familyUid == null || familyData == null) {
@@ -87,7 +143,6 @@ class PatientHomeActivity : AppCompatActivity() {
                     return@addOnSuccessListener
                 }
 
-                // Debug log
                 Log.d("FirebaseLink", "Found family UID: $familyUid")
 
                 val updates = hashMapOf<String, Any>(
@@ -99,7 +154,6 @@ class PatientHomeActivity : AppCompatActivity() {
                     .addOnSuccessListener {
                         linkedUid = familyUid
                         Toast.makeText(this, "Family linked successfully!", Toast.LENGTH_SHORT).show()
-                        Log.d("FirebaseLink", "Linked $currentUserUid <-> $familyUid")
                     }
                     .addOnFailureListener { e ->
                         Toast.makeText(this, "Failed to link family: ${e.message}", Toast.LENGTH_LONG).show()
@@ -112,5 +166,4 @@ class PatientHomeActivity : AppCompatActivity() {
                 Log.e("FirebaseLink", "Database query failed", e)
             }
     }
-
 }
