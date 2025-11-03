@@ -29,7 +29,7 @@ class PresetMessageActivity : AppCompatActivity() {
 
         listView.onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
             val selectedMessage = presetMessages[position]
-            val intent = Intent(this, ChatActivity::class.java)
+            val intent = Intent(this, PatientChatActivity::class.java)
             intent.putExtra("presetMessage", selectedMessage)
             startActivity(intent)
             finish()

@@ -16,10 +16,19 @@
         <activity android:name=".FamilyHomeActivity" />
         <activity android:name=".PatientHomeActivity" />
         <activity android:name=".PrivacyNoticeActivity" />
-        <activity android:name=".SignUpActivity" />
-        <activity android:name=".ChatActivity" />
+        <activity android:name=".SignupActivity" />
+        <activity android:name=".PatientChatActivity" />
+        <activity android:name=".FamilyChatActivity" />
+        <activity android:name=".StartActivity" />
+        <activity android:name=".NotificationsActivity" />
+        <activity android:name=".PatientProfileActivity" />
+        <activity android:name=".FamilyProfileActivity" />
+        <activity android:name=".LinkFamilyActivity" />
+        <activity
+            android:name=".LoginActivity"
+            android:windowSoftInputMode="adjustPan" />
 
-        <activity android:name=".LoginActivity"
+        <activity android:name=".SplashActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

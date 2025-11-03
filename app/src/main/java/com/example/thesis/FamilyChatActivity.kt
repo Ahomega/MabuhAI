@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -13,12 +14,15 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import android.content.Intent
 
-class ChatActivity : AppCompatActivity() {
+
+class FamilyChatActivity : AppCompatActivity() {
 
     private lateinit var chatRecyclerView: RecyclerView
     private lateinit var messageInput: EditText
-    private lateinit var sendButton: Button
+    private lateinit var sendButton: ImageButton
     private lateinit var presetMessagesLayout: LinearLayout
     private lateinit var chatAdapter: ChatAdapter
     private lateinit var currentUserUid: String
@@ -31,6 +35,23 @@ class ChatActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_chat)
+        val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavigationView)
+        bottomNav.selectedItemId = R.id.nav_chat
+
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> {
+                    startActivity(Intent(this, FamilyHomeActivity::class.java))
+                    true
+                }
+                R.id.nav_chat -> true
+                R.id.nav_profile -> {
+                    startActivity(Intent(this, FamilyProfileActivity::class.java))
+                    true
+                }
+                else -> false
+            }
+        }
 
         chatRecyclerView = findViewById(R.id.chatRecyclerView)
         messageInput = findViewById(R.id.messageInput)
@@ -87,7 +108,7 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
-    /** Create nice preset message buttons for elderly users */
+    /** Create nice preset message buttons for emergency */
     private fun setupPresetMessages() {
         presetMessagesLayout.visibility = View.VISIBLE
         val presets = listOf(
@@ -134,13 +155,24 @@ class ChatActivity : AppCompatActivity() {
             Toast.makeText(this, "Cannot send message: no linked user", Toast.LENGTH_SHORT).show()
             return
         }
+
         val messageId = database.push().key ?: return
+        val message = Message(
+            text = text,
+            senderUid = currentUserUid,
+            timestamp = System.currentTimeMillis()
+        )
+
         database.child(messageId)
-            .setValue(Message(text, currentUserUid))
+            .setValue(message)
+            .addOnSuccessListener {
+                Log.d("ChatActivity", "Message sent: $text")
+            }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Failed to send message: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
+
 
     private fun listenForMessages() {
         database.addChildEventListener(object : ChildEventListener {
@@ -154,7 +186,7 @@ class ChatActivity : AppCompatActivity() {
             override fun onChildRemoved(snapshot: DataSnapshot) {}
             override fun onChildMoved(snapshot: DataSnapshot, previousChildName: String?) {}
             override fun onCancelled(error: DatabaseError) {
-                Toast.makeText(this@ChatActivity, "Chat listener cancelled: ${error.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@FamilyChatActivity, "Chat listener cancelled: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }

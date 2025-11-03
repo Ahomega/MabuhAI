@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/white"
+    android:padding="24dp"
+    tools:context=".PatientProfileActivity">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Profile"
+            android:textColor="@color/maroon"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/poppins_semibold" />
+    </LinearLayout>
+
+    <!-- Link Family Button -->
+    <Button
+        android:id="@+id/btnLinkFamily"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="Link Family"
+        android:textAllCaps="false"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/rounded_button_red"
+        android:textColor="@color/white" />
+
+    <!-- Info Card -->
+    <LinearLayout
+        android:id="@+id/profileCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:layout_marginTop="20dp"
+        android:background="#FFF0F0"
+        android:gravity="center">
+
+        <TextView
+            android:id="@+id/tvLinkedInfo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Loading..."
+            android:textColor="@color/maroon"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tvCode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="@color/black"
+            android:textSize="18sp"
+            android:layout_marginTop="10dp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Profile description -->
+    <TextView
+        android:id="@+id/tvProfileDesc"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Profile description goes here."
+        android:textColor="@color/maroon"
+        android:textSize="14sp"
+        android:layout_marginTop="20dp"
+        android:gravity="center" />
+
+    <!-- Logout -->
+    <Button
+        android:id="@+id/btnLogout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="LOG OUT"
+        android:layout_gravity="center"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:background="@drawable/rounded_button_red"
+        android:layout_marginTop="40dp" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="240dp" />
+
+    <!-- Bottom Navigation -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavigationView"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:layout_marginTop="20dp"
+        android:background="@color/white"
+        app:itemIconTint="@color/maroon"
+        app:itemTextColor="@color/maroon"
+        app:menu="@menu/bottom_nav_patient" />
+</LinearLayout>

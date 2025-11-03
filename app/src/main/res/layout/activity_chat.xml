@@ -1,9 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:background="@color/white"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#FAFAFA">
+    android:layout_height="match_parent">
+
+    <!-- Header -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/maroon"
+        android:paddingHorizontal="16dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tvChatTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:text="Family Member"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/poppins_semibold" />
+    </RelativeLayout>
 
     <!-- Chat messages -->
     <androidx.recyclerview.widget.RecyclerView
@@ -11,53 +32,73 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:padding="8dp"
+        android:padding="12dp"
         android:clipToPadding="false" />
 
-    <!-- Scrollable preset message buttons (for elderly) -->
-    <HorizontalScrollView
-        android:id="@+id/presetMessagesScroll"
-        android:layout_width="match_parent"
+    <!-- Typing indicator (optional) -->
+    <TextView
+        android:id="@+id/tvTyping"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
-        android:visibility="gone"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:id="@+id/presetMessagesLayout"
-            android:orientation="horizontal"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="4dp" />
-    </HorizontalScrollView>
+        android:text="Typing..."
+        android:textColor="@color/maroon"
+        android:paddingStart="16dp"
+        android:visibility="gone" />
 
     <!-- Message input area -->
     <LinearLayout
-        android:orientation="horizontal"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_height="70dp"
+        android:background="@color/maroon"
+        android:padding="12dp"
         android:gravity="center_vertical">
 
         <EditText
             android:id="@+id/messageInput"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:hint="Type a message..."
-            android:background="@android:drawable/edit_text"
-            android:padding="10dp"
-            android:layout_marginEnd="8dp"
-            android:inputType="textCapSentences"
-            android:imeOptions="actionSend" />
+            android:layout_height="45dp"
+            android:hint="Write here..."
+            android:background="@drawable/rounded_box_white"
+            android:paddingHorizontal="16dp"
+            android:textColor="@color/black"
+            android:textColorHint="@color/maroon" />
 
-        <Button
+        <ImageButton
             android:id="@+id/sendButton"
+            android:layout_width="45dp"
+            android:layout_height="45dp"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="@color/maroon"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_send"
+            android:contentDescription="Send"
+            app:tint="@color/white" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:id="@+id/presetMessagesScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:padding="8dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/presetMessagesLayout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Send"
-            android:backgroundTint="#2196F3"
-            android:textColor="@android:color/white" />
-    </LinearLayout>
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <!-- Bottom Navigation -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavigationView"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:background="@color/white"
+        app:itemIconTint="@color/maroon"
+        app:itemTextColor="@color/maroon"
+        app:menu="@menu/bottom_nav_patient" />
 
 </LinearLayout>

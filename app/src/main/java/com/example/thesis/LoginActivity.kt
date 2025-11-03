@@ -2,9 +2,7 @@ package com.example.thesis
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Button
-import android.widget.EditText
-import android.widget.Toast
+import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
@@ -15,7 +13,9 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var emailInput: EditText
     private lateinit var passwordInput: EditText
     private lateinit var loginBtn: Button
-    private lateinit var signupBtn: Button
+    private lateinit var signupBtn: TextView
+    private lateinit var characterImage: ImageView
+
     private val databaseUrl =
         "https://thesis-test-274c6-default-rtdb.asia-southeast1.firebasedatabase.app/"
 
@@ -24,24 +24,30 @@ class LoginActivity : AppCompatActivity() {
         setContentView(R.layout.activity_login)
 
         mAuth = FirebaseAuth.getInstance()
+
         emailInput = findViewById(R.id.editTextEmail)
         passwordInput = findViewById(R.id.editTextPassword)
         loginBtn = findViewById(R.id.buttonLogin)
         signupBtn = findViewById(R.id.buttonSignup)
+        characterImage = findViewById(R.id.imageCharacter)
 
         loginBtn.setOnClickListener {
             val email = emailInput.text.toString().trim()
             val password = passwordInput.text.toString().trim()
 
             if (email.isEmpty() || password.isEmpty()) {
+                showReaction(R.drawable.vector_sad)
                 Toast.makeText(this, "Fill all fields", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
             mAuth.signInWithEmailAndPassword(email, password).addOnCompleteListener { task ->
                 if (task.isSuccessful) {
+                    showReaction(R.drawable.vector_happy)
+
                     val uid = mAuth.currentUser!!.uid
                     val db = FirebaseDatabase.getInstance(databaseUrl).reference.child("users").child(uid)
+
                     db.get().addOnSuccessListener { snapshot ->
                         val role = snapshot.child("role").getValue(String::class.java)
                         when (role) {
@@ -57,6 +63,7 @@ class LoginActivity : AppCompatActivity() {
                         }
                     }
                 } else {
+                    showReaction(R.drawable.vector_sad)
                     Toast.makeText(this, "Login failed: ${task.exception?.message}", Toast.LENGTH_LONG).show()
                 }
             }
@@ -65,5 +72,13 @@ class LoginActivity : AppCompatActivity() {
         signupBtn.setOnClickListener {
             startActivity(Intent(this, PrivacyNoticeActivity::class.java))
         }
+    }
+
+    private fun showReaction(drawableId: Int) {
+        characterImage.setImageResource(drawableId)
+        characterImage.animate().scaleX(1.05f).scaleY(1.05f).setDuration(150)
+            .withEndAction {
+                characterImage.animate().scaleX(1f).scaleY(1f).setDuration(150)
+            }
     }
 }
