@@ -1,47 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:orientation="vertical"
+    android:background="@color/white"
+    android:padding="20dp"
+    tools:context=".FamilyHomeActivity">
 
+  <!-- Header -->
   <LinearLayout
-      android:orientation="vertical"
-      android:gravity="center_horizontal"
       android:layout_width="match_parent"
-      android:layout_height="wrap_content">
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:layout_marginTop="10dp">
 
-    <!-- ECG Chart -->
-    <com.github.mikephil.charting.charts.LineChart
-        android:id="@+id/ecgChart"
-        android:layout_width="match_parent"
-        android:layout_height="200dp"
-        android:layout_marginBottom="16dp" />
-
-    <!-- PPG Display -->
     <TextView
-        android:id="@+id/tvPPG"
-        android:text="Blood Pressure: -- / --"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="12dp"
+        android:id="@+id/tvWelcome"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_width="wrap_content" />
+        android:text="Hi, Welcome Back"
+        android:textColor="@color/maroon"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
-    <!-- Heart Status -->
+    <TextView
+        android:id="@+id/tvPatientName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="John Doe"
+        android:textColor="@color/black"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/poppins_semibold"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/tvDescription"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Generate opinion from AI."
+        android:textColor="#7A7A7A"
+        android:textSize="12sp"
+        android:layout_marginTop="8dp" />
+  </LinearLayout>
+
+  <!-- Status Card -->
+  <LinearLayout
+      android:id="@+id/statusCard"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      android:layout_marginTop="30dp"
+      android:padding="16dp"
+      android:background="@drawable/rounded_red_background">
+
+    <TextView
+        android:id="@+id/tvPatientLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Patient #1"
+        android:textColor="@color/white"
+        android:textStyle="bold"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/tvPatientCode"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="akfjakjsfngjkasngj"
+        android:textColor="@color/white"
+        android:textSize="12sp"
+        android:layout_marginTop="2dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/rounded_box_white" />
+
     <TextView
         android:id="@+id/tvHeartStatus"
-        android:text="Heart Status: --"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="24dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_width="wrap_content" />
-
-    <!-- Chat -->
-    <Button
-        android:id="@+id/buttonChat"
-        android:text="Chat"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:text="STATUS : NORMAL"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"
+        android:layout_gravity="end"
+        android:textSize="16sp" />
   </LinearLayout>
-</ScrollView>
+
+  <!-- Bottom Navigation -->
+  <com.google.android.material.bottomnavigation.BottomNavigationView
+      android:id="@+id/bottomNavigationView"
+      android:layout_width="match_parent"
+      android:layout_height="60dp"
+      android:layout_marginTop="20dp"
+      android:background="@color/white"
+      app:itemIconTint="@color/maroon"
+      app:itemTextColor="@color/maroon"
+      app:menu="@menu/bottom_nav_family" />
+</LinearLayout>

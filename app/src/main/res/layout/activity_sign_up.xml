@@ -1,28 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:padding="24dp"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="#FFF5F5"
+    android:padding="24dp">
 
     <LinearLayout
-        android:orientation="vertical"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
 
+        <!-- Title -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="New Account"
+            android:textColor="#9B1C1C"
+            android:textStyle="bold"
+            android:textSize="22sp"
+            android:layout_marginBottom="16dp"/>
+
+        <!-- Email Input -->
         <EditText
             android:id="@+id/editTextEmail"
-            android:hint="Email"
-            android:inputType="textEmailAddress"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"/>
-
-        <EditText
-            android:id="@+id/editTextPassword"
-            android:hint="Password"
-            android:inputType="textPassword"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"/>
+            android:hint="example@example.com"
+            android:inputType="textEmailAddress"
+            android:background="@drawable/rounded_input_bg"
+            android:padding="14dp"
+            android:textColor="#333333"
+            android:textColorHint="#C17C7C"/>
+
+        <!-- Password Input -->
+        <EditText
+            android:id="@+id/editTextPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="**********"
+            android:inputType="textPassword"
+            android:background="@drawable/rounded_input_bg"
+            android:padding="14dp"
+            android:textColor="#333333"
+            android:textColorHint="#C17C7C"/>
+
+        <!-- Role Choice -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="User or Family Contact?"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#9B1C1C"
+            android:layout_marginTop="20dp"/>
 
         <LinearLayout
             android:orientation="horizontal"
@@ -32,25 +64,56 @@
 
             <Button
                 android:id="@+id/buttonPatient"
-                android:text="Patient"
-                android:layout_weight="1"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"/>
-
-            <Button
-                android:id="@+id/buttonFamily"
-                android:text="Family"
+                android:text="User"
                 android:layout_weight="1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"/>
+                android:background="@drawable/rounded_button_red"
+                android:textColor="#FFFFFF"
+                android:textAllCaps="false"
+                android:layout_marginEnd="8dp"/>
+
+            <Button
+                android:id="@+id/buttonFamily"
+                android:text="Family Contact"
+                android:layout_weight="1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/rounded_button_outline"
+                android:textColor="#9B1C1C"
+                android:textAllCaps="false"/>
         </LinearLayout>
 
-        <Button
-            android:id="@+id/buttonSignup"
-            android:text="Sign Up"
+        <!-- Terms Agreement -->
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="By continuing, you agree to Terms of Use and Privacy Policy."
+            android:textSize="12sp"
+            android:gravity="center"
+            android:textColor="#9B1C1C"
             android:layout_marginTop="24dp"/>
+
+        <!-- Sign Up Button -->
+        <Button
+            android:id="@+id/buttonSignup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Sign Up"
+            android:background="@drawable/rounded_button_red"
+            android:textColor="#FFFFFF"
+            android:textAllCaps="false"
+            android:layout_marginTop="16dp"/>
+
+        <!-- Login Redirect -->
+        <TextView
+            android:id="@+id/textViewLoginRedirect"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Already have an account? Login"
+            android:textColor="#9B1C1C"
+            android:layout_gravity="center_horizontal"
+            android:paddingTop="16dp"
+            android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

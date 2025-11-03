@@ -5,11 +5,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import java.text.SimpleDateFormat
+import java.util.*
 
 class ChatAdapter(
-    private val messages: List<Message>,
+    private val messages: MutableList<Message>,
     private val currentUserUid: String
-) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     companion object {
         private const val VIEW_TYPE_SENT = 1
@@ -21,34 +23,41 @@ class ChatAdapter(
         return if (message.senderUid == currentUserUid) VIEW_TYPE_SENT else VIEW_TYPE_RECEIVED
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MessageViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
         val layoutId = if (viewType == VIEW_TYPE_SENT)
             R.layout.item_message_sent
         else
             R.layout.item_message_received
 
-        val view = LayoutInflater.from(parent.context).inflate(layoutId, parent, false)
+        val view = inflater.inflate(layoutId, parent, false)
         return MessageViewHolder(view)
     }
 
-    override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val message = messages[position]
-        holder.bind(message)
+        (holder as MessageViewHolder).bind(message)
     }
 
     override fun getItemCount(): Int = messages.size
+
     fun addMessage(message: Message) {
-        if (messages is MutableList) {
-            (messages as MutableList<Message>).add(message)
-            notifyItemInserted(messages.size - 1)
-        }
+        messages.add(message)
+        notifyItemInserted(messages.size - 1)
     }
 
-
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        private val messageText: TextView = itemView.findViewById(R.id.messageText)
+        private val messageBody: TextView = itemView.findViewById(R.id.textMessageBody)
+        private val messageTime: TextView = itemView.findViewById(R.id.textMessageTime)
+
         fun bind(message: Message) {
-            messageText.text = message.text
+            messageBody.text = message.text
+
+            // Format timestamp if available, otherwise leave empty
+            messageTime.text = message.timestamp?.let {
+                val sdf = SimpleDateFormat("h:mm a", Locale.getDefault())
+                sdf.format(Date(it))
+            } ?: ""
         }
     }
 }

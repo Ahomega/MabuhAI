@@ -1,57 +1,134 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:layout_height="match_parent">
 
-    <LinearLayout
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:padding="24dp"
+    <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="match_parent"
+        android:background="#FFFFFF"
+        android:padding="24dp">
 
-        <!-- App Logo -->
-        <ImageView
-            android:id="@+id/loginLogo"
-            android:layout_width="214dp"
-            android:layout_height="214dp"
-            android:layout_marginBottom="32dp"
-            android:contentDescription="App Logo"
-            android:src="@drawable/temp_logo" />
-
-        <!-- Email Input -->
-        <EditText
-            android:id="@+id/editTextEmail"
-            android:hint="Email"
-            android:inputType="textEmailAddress"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <!-- Password Input -->
-        <EditText
-            android:id="@+id/editTextPassword"
-            android:hint="Password"
-            android:inputType="textPassword"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
 
-        <!-- Login Button -->
-        <Button
-            android:id="@+id/buttonLogin"
-            android:text="Login"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" />
+            <!-- Header -->
+            <TextView
+                android:id="@+id/textLoginTitle"
+                android:text="Login"
+                android:textColor="#8B0000"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="24dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
 
-        <!-- Sign Up Button -->
-        <Button
-            android:id="@+id/buttonSignup"
-            android:text="Sign Up"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
+            <!-- Email -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Email"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-    </LinearLayout>
-</ScrollView>
+            <EditText
+                android:id="@+id/editTextEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:hint="Enter Email"
+                android:backgroundTint="#F4CACA"
+                android:padding="12dp"
+                android:inputType="textEmailAddress"
+                android:textColor="#000000"
+                android:textColorHint="#E78D8D"
+                android:background="@drawable/rounded_input" />
+
+            <!-- Password -->
+            <TextView
+                android:layout_marginTop="12dp"
+                android:text="Password"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <EditText
+                android:id="@+id/editTextPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:hint="Enter Password"
+                android:backgroundTint="#F4CACA"
+                android:padding="12dp"
+                android:inputType="textPassword"
+                android:textColor="#000000"
+                android:textColorHint="#E78D8D"
+                android:background="@drawable/rounded_input" />
+
+            <!-- Login Button -->
+            <Button
+                android:id="@+id/buttonLogin"
+                android:text="Log In"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:background="@drawable/rounded_button"
+                android:layout_marginTop="40dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- Signup Text -->
+            <LinearLayout
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:text="Don't have an account? "
+                    android:textSize="12sp"
+                    android:textColor="#000000"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/buttonSignup"
+                    android:text="Sign Up"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#8B0000"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <!-- Character Image -->
+
+            <!-- Welcome text -->
+
+            <TextView
+                android:id="@+id/textWelcome"
+                android:text="Welcome\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+                android:textAlignment="center"
+                android:textColor="#8B0000"
+                android:textSize="12sp"
+                android:layout_marginTop="8dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+    </ScrollView>
+
+    <ImageView
+        android:id="@+id/imageCharacter"
+        android:layout_width="169dp"
+        android:layout_height="281dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="0dp"
+        android:layout_marginBottom="0dp"
+        android:contentDescription="Character"
+        android:src="@drawable/vector_neutral" />
+
+</FrameLayout>
