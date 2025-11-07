@@ -28,11 +28,12 @@
             android:id="@+id/tvDateTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="ECG Readings - 2025-11-03"
+            android:text="ECG Readings"
             android:textSize="18sp"
             android:textStyle="bold"
             android:layout_marginStart="8dp"
             android:textColor="@color/black" />
+
     </LinearLayout>
 
     <!-- Chart Section -->
@@ -43,39 +44,29 @@
         android:layout_marginBottom="16dp"
         android:background="@drawable/rounded_card_bg" />
 
-    <!-- Summary Stats -->
-    <LinearLayout
+    <!-- Detail Section -->
+    <TextView
+        android:id="@+id/tvResult"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="AI Result: "
+        android:textSize="16sp"
+        android:layout_marginTop="8dp" />
+
+    <TextView
+        android:id="@+id/tvConfidence"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Confidence: "
+        android:textSize="16sp"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/tvSummary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="12dp"
-        android:background="@drawable/rounded_card_bg">
-
-        <TextView
-            android:id="@+id/tvAvgHeartRate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Average Heart Rate: -- bpm"
-            android:textSize="16sp"
-            android:textColor="@color/black"
-            android:layout_marginBottom="4dp" />
-
-        <TextView
-            android:id="@+id/tvMaxVoltage"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Max Voltage: -- mV"
-            android:textSize="16sp"
-            android:textColor="@color/black"
-            android:layout_marginBottom="4dp" />
-
-        <TextView
-            android:id="@+id/tvMinVoltage"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Min Voltage: -- mV"
-            android:textSize="16sp"
-            android:textColor="@color/black" />
-    </LinearLayout>
+        android:text="AI Summary will appear here."
+        android:layout_marginTop="6dp"
+        android:textSize="14sp" />
 
 </LinearLayout>

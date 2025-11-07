@@ -34,12 +34,14 @@ class PastReadingsActivity : AppCompatActivity() {
         dbRef = FirebaseDatabase.getInstance().reference.child("users")
 
         // Fetch linked patient (for family)
-        dbRef.child(uid).child("linkedPatientId").get().addOnSuccessListener { snap ->
-            patientId = snap.getValue(String::class.java) ?: uid
-            loadDates()
-        }.addOnFailureListener {
-            Toast.makeText(this, "Failed to load patient info", Toast.LENGTH_SHORT).show()
-        }
+        dbRef.child(uid).child("linkedPatientId").get()
+            .addOnSuccessListener { snap ->
+                patientId = snap.getValue(String::class.java) ?: uid
+                loadDates()
+            }
+            .addOnFailureListener {
+                Toast.makeText(this, "Failed to load patient info", Toast.LENGTH_SHORT).show()
+            }
     }
 
     private fun loadDates() {

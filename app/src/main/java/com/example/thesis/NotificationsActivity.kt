@@ -22,33 +22,49 @@ class NotificationsActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
         dbRef = FirebaseDatabase.getInstance().reference
-            .child("notifications")
-            .child(auth.currentUser!!.uid)
 
         recyclerView = findViewById(R.id.recyclerNotifications)
         recyclerView.layoutManager = LinearLayoutManager(this)
         adapter = NotificationAdapter(notificationList)
         recyclerView.adapter = adapter
 
-        findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
-            finish()
-        }
+        findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
 
-        loadNotifications()
+        resolveUserAndLoadNotifications()
     }
 
-    private fun loadNotifications() {
-        dbRef.orderByChild("timestamp").addValueEventListener(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                notificationList.clear()
-                for (notifSnap in snapshot.children) {
-                    val notif = notifSnap.getValue(NotificationItem::class.java)
-                    if (notif != null) notificationList.add(0, notif) // newest first
-                }
-                adapter.notifyDataSetChanged()
-            }
+    private fun resolveUserAndLoadNotifications() {
+        val uid = auth.currentUser?.uid ?: return
+        val userRef = dbRef.child("users").child(uid)
 
-            override fun onCancelled(error: DatabaseError) {}
-        })
+        userRef.child("linkedPatientId").get().addOnSuccessListener { snapshot ->
+            val patientId = snapshot.getValue(String::class.java)
+            if (patientId != null) {
+                // Family user → use linked patient’s notifications
+                loadNotifications(patientId)
+            } else {
+                // Patient user → use own notifications
+                loadNotifications(uid)
+            }
+        }.addOnFailureListener {
+            loadNotifications(uid)
+        }
+    }
+
+    private fun loadNotifications(targetId: String) {
+        dbRef.child("notifications").child(targetId)
+            .orderByChild("timestamp")
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    notificationList.clear()
+                    for (notifSnap in snapshot.children) {
+                        val notif = notifSnap.getValue(NotificationItem::class.java)
+                        if (notif != null) notificationList.add(0, notif) // newest first
+                    }
+                    adapter.notifyDataSetChanged()
+                }
+
+                override fun onCancelled(error: DatabaseError) {}
+            })
     }
 }

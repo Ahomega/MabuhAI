@@ -2,6 +2,7 @@ package com.example.thesis
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -33,6 +34,8 @@ class PatientProfileActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
         db = FirebaseDatabase.getInstance().reference.child("users")
         currentUid = auth.currentUser?.uid ?: return
+        Log.d("AuthCheck", "Current user: ${FirebaseAuth.getInstance().currentUser?.uid}")
+
 
         setupBottomNav()
         loadProfileData()

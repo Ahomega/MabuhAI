@@ -2,6 +2,7 @@ package com.example.thesis
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -34,6 +35,8 @@ class FamilyProfileActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
         db = FirebaseDatabase.getInstance().reference.child("users")
         currentUid = auth.currentUser?.uid ?: return
+        Log.d("AuthCheck", "Current user: ${FirebaseAuth.getInstance().currentUser?.uid}")
+
 
         setupBottomNav()
         loadProfileData()
@@ -48,6 +51,11 @@ class FamilyProfileActivity : AppCompatActivity() {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
+
+        findViewById<Button>(R.id.btnPastReadings).setOnClickListener {
+            startActivity(Intent(this, PastReadingsActivity::class.java))
+        }
+
     }
 
     private fun setupBottomNav() {

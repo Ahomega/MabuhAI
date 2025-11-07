@@ -102,7 +102,7 @@
 
     <Space
         android:layout_width="match_parent"
-        android:layout_height="160dp" />
+        android:layout_height="150dp" />
 
     <!-- Bottom Navigation -->
     <com.google.android.material.bottomnavigation.BottomNavigationView

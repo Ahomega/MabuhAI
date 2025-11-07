@@ -23,7 +23,7 @@
                 android:id="@+id/tvWelcome"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Hi, Welcome Back"
+                android:text="Hi"
                 android:textColor="@color/white"
                 android:textSize="14sp"
                 android:fontFamily="@font/poppins_regular" />
@@ -32,11 +32,21 @@
                 android:id="@+id/tvPatientName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="John Doe"
+                android:text="Welcome Back"
                 android:textColor="@color/white"
-                android:textSize="24sp"
+                android:textSize="20sp"
                 android:fontFamily="@font/poppins_medium"
                 android:layout_marginTop="2dp"/>
+
+            <TextView
+                android:id="@+id/tvPatientCode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Patient Code"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:layout_marginTop="8dp"/>
+
         </LinearLayout>
 
         <ImageButton

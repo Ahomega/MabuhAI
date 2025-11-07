@@ -11,18 +11,16 @@ import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
+import com.github.mikephil.charting.utils.Utils
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
 class FamilyHomeActivity : AppCompatActivity() {
 
-    private lateinit var tvPatientName: TextView
-    private lateinit var tvPatientCode: TextView
     private lateinit var tvHeartStatus: TextView
     private lateinit var bottomNav: BottomNavigationView
     private lateinit var ecgChart: LineChart
-
     private lateinit var db: DatabaseReference
     private lateinit var currentUserUid: String
     private var familyEmail: String? = null
@@ -32,21 +30,35 @@ class FamilyHomeActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_family_home)
 
-        tvPatientName = findViewById(R.id.tvPatientName)
-        tvPatientCode = findViewById(R.id.tvPatientCode)
+        // Initialize views
         tvHeartStatus = findViewById(R.id.tvHeartStatus)
         bottomNav = findViewById(R.id.bottomNavigationView)
         ecgChart = findViewById(R.id.ecgChart)
 
-        currentUserUid = FirebaseAuth.getInstance().currentUser!!.uid
-        db = FirebaseDatabase.getInstance().reference.child("users")
+        // Initialize MPAndroidChart utils
+        Utils.init(this)
 
+        // Check if user is logged in
+        val firebaseUser = FirebaseAuth.getInstance().currentUser
+        if (firebaseUser == null) {
+            Toast.makeText(this, "Session expired. Please log in again.", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
+
+        currentUserUid = firebaseUser.uid
+        db = FirebaseDatabase.getInstance().reference.child("users")
         setupBottomNav()
+
+        Log.d("FamilyHomeActivity", "Current user UID: $currentUserUid")
 
         // Step 1: Fetch family user's email
         db.child(currentUserUid).child("email").get()
             .addOnSuccessListener { snapshot ->
                 familyEmail = snapshot.getValue(String::class.java)
+                Log.d("FamilyHomeActivity", "Family email: $familyEmail")
+
                 if (familyEmail == null) {
                     Toast.makeText(this, "No email found for family account.", Toast.LENGTH_SHORT).show()
                 }
@@ -56,6 +68,8 @@ class FamilyHomeActivity : AppCompatActivity() {
         db.child(currentUserUid).child("linkedPatientId").get()
             .addOnSuccessListener { snapshot ->
                 linkedPatientId = snapshot.getValue(String::class.java) ?: ""
+                Log.d("FamilyHomeActivity", "Linked patient ID: $linkedPatientId")
+
                 if (linkedPatientId.isEmpty()) {
                     Toast.makeText(this, "No linked patient found.", Toast.LENGTH_LONG).show()
                 } else {
@@ -64,13 +78,13 @@ class FamilyHomeActivity : AppCompatActivity() {
                 }
             }
             .addOnFailureListener {
+                Log.e("FamilyHomeActivity", "Failed to fetch linked patient ID: ${it.message}")
                 Toast.makeText(this, "Failed to fetch linked patient ID.", Toast.LENGTH_SHORT).show()
             }
     }
 
     private fun loadPatientData(patientId: String) {
         val patientRef = db.child(patientId)
-
         patientRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val name = snapshot.child("name").getValue(String::class.java) ?: "Unknown"
@@ -78,16 +92,8 @@ class FamilyHomeActivity : AppCompatActivity() {
                 val systolic = snapshot.child("ppg/systolic").getValue(Int::class.java) ?: 0
                 val diastolic = snapshot.child("ppg/diastolic").getValue(Int::class.java) ?: 0
 
-                tvPatientName.text = name
-                tvPatientCode.text = patientCode
-
                 val status = if (systolic in 90..130 && diastolic in 60..90) "NORMAL" else "IRREGULAR"
                 tvHeartStatus.text = "STATUS : $status"
-
-                // ⚠️ Trigger email if irregular
-                if (status == "IRREGULAR" && familyEmail != null) {
-                    sendAlertEmail(familyEmail!!, name, systolic, diastolic)
-                }
             }
 
             override fun onCancelled(error: DatabaseError) {
@@ -98,7 +104,6 @@ class FamilyHomeActivity : AppCompatActivity() {
 
     private fun loadLatestECG(patientId: String) {
         val ecgRef = db.child(patientId).child("ecg_readings")
-
         ecgRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 if (!snapshot.exists()) {
@@ -117,7 +122,6 @@ class FamilyHomeActivity : AppCompatActivity() {
                             ecgValues.add(Entry(index.toFloat(), voltage.toFloat()))
                         }
                     }
-
                     updateECGChart(ecgValues)
                 }
             }
@@ -129,6 +133,11 @@ class FamilyHomeActivity : AppCompatActivity() {
     }
 
     private fun updateECGChart(data: List<Entry>) {
+        if (!::ecgChart.isInitialized) {
+            Log.e("FamilyHomeActivity", "ecgChart not initialized, skipping update.")
+            return
+        }
+
         val dataSet = LineDataSet(data, "ECG Reading").apply {
             lineWidth = 2f
             setDrawCircles(false)
@@ -141,35 +150,6 @@ class FamilyHomeActivity : AppCompatActivity() {
             axisRight.isEnabled = false
             this.data = LineData(dataSet)
             invalidate()
-        }
-    }
-
-    private fun sendAlertEmail(familyEmail: String, patientName: String, systolic: Int, diastolic: Int) {
-        val subject = "⚠️ Irregular Heart Reading Detected for $patientName"
-        val message = """
-            Dear Family Member,
-            
-            An irregular heart reading was detected for your linked patient:
-            
-            Patient Name: $patientName
-            Blood Pressure: $systolic / $diastolic
-            
-            Please check the ECG Monitoring app for more information.
-            
-            - ECG Monitoring System
-        """.trimIndent()
-
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "message/rfc822"
-            putExtra(Intent.EXTRA_EMAIL, arrayOf(familyEmail))
-            putExtra(Intent.EXTRA_SUBJECT, subject)
-            putExtra(Intent.EXTRA_TEXT, message)
-        }
-
-        try {
-            startActivity(Intent.createChooser(intent, "Send Email"))
-        } catch (e: Exception) {
-            Toast.makeText(this, "No email app found.", Toast.LENGTH_SHORT).show()
         }
     }
 
