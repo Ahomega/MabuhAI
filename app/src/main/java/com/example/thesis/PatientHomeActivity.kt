@@ -17,6 +17,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.Entry
@@ -270,9 +271,10 @@ class PatientHomeActivity : AppCompatActivity() {
     }
 
     private fun uploadCapturedData() {
+        btManager.updateState(SessionState.UPLOADING)
         tvHeartStatus.text = "UPLOADING TO AI..."
         val samples = ecgCaptureList.toList()
-        
+
         lifecycleScope.launchWhenStarted {
             try {
                 val request = ECGUploadRequest(
@@ -281,26 +283,55 @@ class PatientHomeActivity : AppCompatActivity() {
                     fs = Constants.SAMPLING_RATE,
                     values = samples
                 )
-                
+
                 val response = NetworkModule.ecgService.uploadECG(request)
                 runOnUiThread {
-                    if (response.status == "success") {
-                        tvHeartStatus.text = "ANALYSIS COMPLETE"
-                        Toast.makeText(this@PatientHomeActivity, "ECG Sent to AI Backend", Toast.LENGTH_SHORT).show()
+                    // FIX: Accept both "success" and "processing"
+                    if (response.status.lowercase().contains("success") ||
+                        response.status.lowercase().contains("processing")) {
+                        tvHeartStatus.text = "ANALYSIS IN PROGRESS..."
+                        Toast.makeText(this@PatientHomeActivity, "Data sent for AI Analysis", Toast.LENGTH_SHORT).show()
+                        
+                        // Send STOP command to ESP32 after successful upload
+                        lifecycleScope.launch {
+                            btManager.sendStop()
+                        }
                     } else {
-                        tvHeartStatus.text = "UPLOAD FAILED"
+                        btManager.updateState(SessionState.ERROR)
+                        tvHeartStatus.text = "UPLOAD FAILED: ${response.message}"
                     }
                 }
             } catch (e: Exception) {
+                btManager.updateState(SessionState.ERROR)
                 runOnUiThread {
                     tvHeartStatus.text = "ERROR: ${e.localizedMessage}"
-                    Log.e("PatientHome", "Upload error", e)
                 }
             }
         }
     }
-
     private fun observeData() {
+        // Collect Session State for UI feedback
+        lifecycleScope.launchWhenStarted {
+            btManager.sessionState.collect { state ->
+                runOnUiThread {
+                    when (state) {
+                        SessionState.CONNECTING -> tvHeartStatus.text = "STATUS: CONNECTING..."
+                        SessionState.CAPTURING -> {
+                            if (ecgCaptureList.isEmpty()) tvHeartStatus.text = "STATUS: CONNECTED"
+                        }
+                        SessionState.UPLOADING -> tvHeartStatus.text = "STATUS: UPLOADING..."
+                        SessionState.SENT_STOP -> tvHeartStatus.text = "STATUS: SESSION COMPLETE"
+                        SessionState.IDLE -> {
+                            if (!tvHeartStatus.text.contains("COMPLETE")) {
+                                tvHeartStatus.text = "STATUS: IDLE / DISCONNECTED"
+                            }
+                        }
+                        SessionState.ERROR -> tvHeartStatus.text = "STATUS: ERROR"
+                    }
+                }
+            }
+        }
+
         // Collect ECG data for the chart and capture
         lifecycleScope.launchWhenStarted {
             btManager.ecgDataFlow.collect { value ->
@@ -389,26 +420,37 @@ class PatientHomeActivity : AppCompatActivity() {
     }
 
     // Location: PatientHomeActivity.kt
+    // In PatientHomeActivity.kt
     private fun loadAiSummary() {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        // Ensure this path matches your Firebase exactly
-        val summaryRef = db.child(currentUid).child("ecg_sessions").child(today).child("aiSummary")
+        val sessionsRef = db.child(currentUid).child("ecg_sessions")
 
-        summaryRef.addValueEventListener(object : ValueEventListener {
+        sessionsRef.orderByKey().limitToLast(1).addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val report = snapshot.child("gemini_report").getValue(String::class.java)
-                val result = snapshot.child("result").getValue(String::class.java)
+                if (!snapshot.exists()) return
+
+                val latestSessionSnap = snapshot.children.firstOrNull() ?: return
+                val summarySnap = latestSessionSnap.child("aiSummary")
+
+                val report = summarySnap.child("gemini_report").getValue(String::class.java)
+                val result = summarySnap.child("result").getValue(String::class.java)
+                val error = summarySnap.child("error").getValue(String::class.java) // Check for error field
 
                 if (!report.isNullOrEmpty()) {
                     tvSummary.text = "Result: $result\n\n$report"
+                    if (tvHeartStatus.text.contains("PROGRESS")) {
+                        tvHeartStatus.text = "ANALYSIS COMPLETE"
+                    }
+                } else if (!error.isNullOrEmpty()) {
+                    // Handle the 429 or other errors if your backend writes them to Firebase
+                    tvSummary.text = "AI Error: $error\nPlease try again later."
+                    tvHeartStatus.text = "ANALYSIS FAILED"
                 } else {
-                    tvSummary.text = "Awaiting AI summary..."
+                    tvSummary.text = "Awaiting AI summary for latest session..."
                 }
             }
             override fun onCancelled(error: DatabaseError) {}
         })
     }
-
     // ✅ Load ECG data for the current date only
     private fun loadTodayECG() {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
