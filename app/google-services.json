@@ -1,14 +1,14 @@
 {
   "project_info": {
-    "project_number": "236261975083",
-    "firebase_url": "https://thesis-test-274c6-default-rtdb.asia-southeast1.firebasedatabase.app",
-    "project_id": "thesis-test-274c6",
-    "storage_bucket": "thesis-test-274c6.firebasestorage.app"
+    "project_number": "1006345459828",
+    "firebase_url": "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "mabuhai-2025",
+    "storage_bucket": "mabuhai-2025.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:236261975083:android:be0431697ff84b2995b66e",
+        "mobilesdk_app_id": "1:1006345459828:android:c9b86692644d0bb7189921",
         "android_client_info": {
           "package_name": "com.example.thesis"
         }
@@ -16,7 +16,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCWHzcZf3MILiTHrCZC5g5LcxNpHqeU61I"
+          "current_key": "AIzaSyBewkWYg55nbaQKNFIp2J4R-DjcPnjoVgw"
         }
       ],
       "services": {

@@ -1,11 +1,22 @@
 package com.example.thesis
 
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
+import android.widget.Button
 import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.Entry
@@ -17,18 +28,38 @@ import com.google.firebase.database.*
 import java.text.SimpleDateFormat
 import java.util.*
 
-private lateinit var tvPPG: TextView
-
 class PatientHomeActivity : AppCompatActivity() {
 
+    private lateinit var tvPPG: TextView
     private lateinit var tvPatientCode: TextView
     private lateinit var tvHeartStatus: TextView
+    private lateinit var tvSummary: TextView
     private lateinit var bottomNav: BottomNavigationView
     private lateinit var ecgChart: LineChart
+    private lateinit var btnConnect: Button
+    private lateinit var btnDisconnect: Button
+    
     private lateinit var db: DatabaseReference
     private lateinit var auth: FirebaseAuth
     private lateinit var currentUid: String
     private var familyEmail: String? = null
+
+    private var bluetoothAdapter: BluetoothAdapter? = null
+    private val btManager = BluetoothClassicManager()
+    private val ecgCaptureList = mutableListOf<Int>()
+    private val MAX_SAMPLES_DISPLAY = 360 * 3 // Show 3 seconds on chart
+    private val CAPTURE_SIZE = 360 * 30 // 30 seconds at 360Hz
+    private var isCapturing = false
+
+    private val requestBluetoothPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.all { it.value }) {
+            showDevicePicker()
+        } else {
+            Toast.makeText(this, "Bluetooth permissions are required", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,11 +68,27 @@ class PatientHomeActivity : AppCompatActivity() {
         tvPPG = findViewById(R.id.tvPPG)
         tvPatientCode = findViewById(R.id.tvPatientCode)
         tvHeartStatus = findViewById(R.id.tvHeartStatus)
+        tvSummary = findViewById(R.id.tvSummary)
         bottomNav = findViewById(R.id.bottomNavigationView)
         ecgChart = findViewById(R.id.ecgChart)
+        btnConnect = findViewById(R.id.btnConnect)
+        btnDisconnect = findViewById(R.id.btnDisconnect)
+
+        val bluetoothManager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
+        bluetoothAdapter = bluetoothManager.adapter
+
+        btnConnect.setOnClickListener {
+            checkBluetoothPermissionsAndConnect()
+        }
+
+        btnDisconnect.setOnClickListener {
+            btManager.disconnect()
+            Toast.makeText(this, "Disconnected", Toast.LENGTH_SHORT).show()
+        }
 
         auth = FirebaseAuth.getInstance()
-        db = FirebaseDatabase.getInstance().reference.child("users")
+        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+        db = FirebaseDatabase.getInstance(databaseUrl).reference.child("users")
 
         val user = auth.currentUser
         if (user == null) {
@@ -75,50 +122,322 @@ class PatientHomeActivity : AppCompatActivity() {
     }
 
     private fun loadPatientData() {
-        db.child(currentUid).addValueEventListener(object : ValueEventListener {
+        val patientRef = db.child(currentUid)
+        patientRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val patientCode = snapshot.child("patientCode").getValue(String::class.java) ?: "N/A"
-                val systolic = snapshot.child("ppg/systolic").getValue(Int::class.java) ?: 0
-                val diastolic = snapshot.child("ppg/diastolic").getValue(Int::class.java) ?: 0
+                if (!snapshot.exists()) return
 
-                tvPatientCode.text = patientCode
-                tvPPG.text = "PPG:\n$diastolic/$systolic"
+                val role = snapshot.child("role").getValue(String::class.java)
+                val patientCode = snapshot.child("patientCode").getValue(String::class.java)
+                
+                // Only generate if we are a patient and don't have a code yet
+                if (role == "Patient" && patientCode == null) {
+                    val newCode = generatePatientCode()
+                    savePatientCode(newCode)
+                }
+                
+                tvPatientCode.text = patientCode ?: "N/A"
 
-                val status = if (systolic in 90..130 && diastolic in 60..90) "NORMAL" else "IRREGULAR"
+                // This treats PPG as BPM
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                val ppgBpm = snapshot.child("ppg_sessions").child(today).child("values").getValue(Int::class.java) ?: 0
+                tvPPG.text = "PPG:\n$ppgBpm BPM"
+
+                // Fetch latest BP from the new node structure
+                val bpString = snapshot.child("BP_sessions").child(today).getValue(String::class.java) ?: "0/0"
+                val bpParts = bpString.split("/")
+                val systolic = bpParts.getOrNull(0)?.toIntOrNull() ?: 0
+                val diastolic = bpParts.getOrNull(1)?.toIntOrNull() ?: 0
+
+                val status = when {
+                    systolic == 0 -> "AWAITING DATA"
+                    systolic in 90..130 && diastolic in 60..90 -> "NORMAL"
+                    else -> "IRREGULAR"
+                }
                 tvHeartStatus.text = "STATUS: $status"
 
                 if (status == "IRREGULAR") {
                     sendAlertEmail(familyEmail, systolic, diastolic)
                 }
+
+                loadAiSummary()
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Toast.makeText(this@PatientHomeActivity, "Error: ${error.message}", Toast.LENGTH_SHORT).show()
+                Log.e("PatientHome", "loadPatientData:onCancelled", error.toException())
+                Toast.makeText(this@PatientHomeActivity, "Patient Data Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
+        })
+    }
+
+    private fun checkBluetoothPermissionsAndConnect() {
+        if (bluetoothAdapter == null) {
+            Toast.makeText(this, "Bluetooth not supported on this device", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (!bluetoothAdapter!!.isEnabled) {
+            Toast.makeText(this, "Please enable Bluetooth", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val permissions = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            permissions.add(android.Manifest.permission.BLUETOOTH_SCAN)
+            permissions.add(android.Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            permissions.add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+
+        val missingPermissions = permissions.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+
+        if (missingPermissions.isEmpty()) {
+            showDevicePicker()
+        } else {
+            requestBluetoothPermissionLauncher.launch(missingPermissions.toTypedArray())
+        }
+    }
+
+    private fun showDevicePicker() {
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.BLUETOOTH_CONNECT) 
+            != PackageManager.PERMISSION_GRANTED && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return
+        }
+
+        val pairedDevices: Set<BluetoothDevice>? = bluetoothAdapter?.bondedDevices
+        val deviceList = mutableListOf<BluetoothDevice>()
+        val deviceNames = mutableListOf<String>()
+
+        pairedDevices?.forEach { device ->
+            deviceList.add(device)
+            deviceNames.add(device.name ?: device.address)
+        }
+
+        if (deviceList.isEmpty()) {
+            Toast.makeText(this, "No paired devices found. Please pair your ESP32 in settings.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Select ESP32 Device")
+            .setItems(deviceNames.toTypedArray()) { _, which ->
+                val selectedDevice = deviceList[which]
+                connectToDevice(selectedDevice)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun connectToDevice(device: BluetoothDevice) {
+        // ... (existing device name logic)
+        val deviceName = try {
+            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.BLUETOOTH_CONNECT) 
+                == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                device.name ?: device.address
+            } else {
+                device.address
+            }
+        } catch (e: SecurityException) {
+            device.address
+        }
+
+        Toast.makeText(this, "Connecting to $deviceName...", Toast.LENGTH_SHORT).show()
+        
+        btManager.connect(device) { success ->
+            runOnUiThread {
+                if (success) {
+                    Toast.makeText(this, "Connected to $deviceName", Toast.LENGTH_SHORT).show()
+                    tvHeartStatus.text = "Device Status: CONNECTED"
+                    observeData()
+                    
+                    // Start capture automatically or add a button? 
+                    // Let's start capturing immediately for 30s as per proposed flow
+                    startEcgCapture()
+                } else {
+                    Toast.makeText(this, "Connection failed", Toast.LENGTH_SHORT).show()
+                    tvHeartStatus.text = "Device Status: FAILED"
+                }
+            }
+        }
+    }
+
+    private fun startEcgCapture() {
+        ecgCaptureList.clear()
+        isCapturing = true
+        tvHeartStatus.text = "CAPTURING: 0%"
+    }
+
+    private fun uploadCapturedData() {
+        tvHeartStatus.text = "UPLOADING TO AI..."
+        val samples = ecgCaptureList.toList()
+        
+        lifecycleScope.launchWhenStarted {
+            try {
+                val request = ECGUploadRequest(
+                    userId = currentUid,
+                    sessionId = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date()),
+                    fs = Constants.SAMPLING_RATE,
+                    values = samples
+                )
+                
+                val response = NetworkModule.ecgService.uploadECG(request)
+                runOnUiThread {
+                    if (response.status == "success") {
+                        tvHeartStatus.text = "ANALYSIS COMPLETE"
+                        Toast.makeText(this@PatientHomeActivity, "ECG Sent to AI Backend", Toast.LENGTH_SHORT).show()
+                    } else {
+                        tvHeartStatus.text = "UPLOAD FAILED"
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    tvHeartStatus.text = "ERROR: ${e.localizedMessage}"
+                    Log.e("PatientHome", "Upload error", e)
+                }
+            }
+        }
+    }
+
+    private fun observeData() {
+        // Collect ECG data for the chart and capture
+        lifecycleScope.launchWhenStarted {
+            btManager.ecgDataFlow.collect { value ->
+                runOnUiThread {
+                    addEntryToChart(value.toFloat())
+                    if (isCapturing) {
+                        ecgCaptureList.add(value)
+                        val progress = (ecgCaptureList.size.toFloat() / CAPTURE_SIZE * 100).toInt()
+                        tvHeartStatus.text = "CAPTURING: $progress%"
+                        
+                        if (ecgCaptureList.size >= CAPTURE_SIZE) {
+                            isCapturing = false
+                            uploadCapturedData()
+                        }
+                    }
+                }
+            }
+        }
+
+        // Collect PPG data for the display
+        lifecycleScope.launchWhenStarted {
+            btManager.ppgDataFlow.collect { bpm ->
+                runOnUiThread {
+                    tvPPG.text = "PPG:\n$bpm BPM"
+                    saveLiveBpmToFirebase(bpm)
+                }
+            }
+        }
+    }
+
+    private fun addEntryToChart(value: Float) {
+        val data = ecgChart.data ?: LineData(LineDataSet(mutableListOf(), "Live ECG"))
+        var set = data.getDataSetByIndex(0) as? LineDataSet
+        
+        if (set == null) {
+            set = LineDataSet(mutableListOf(), "Live ECG").apply {
+                lineWidth = 2f
+                setDrawCircles(false)
+                color = getColor(android.R.color.holo_red_dark)
+                mode = LineDataSet.Mode.CUBIC_BEZIER
+            }
+            data.addDataSet(set)
+        }
+
+        data.addEntry(Entry(set.entryCount.toFloat(), value), 0)
+        
+        // Keep only last N samples on screen
+        if (set.entryCount > MAX_SAMPLES_DISPLAY) {
+            set.removeEntry(0)
+            for (i in 0 until set.entryCount) {
+                set.getEntryForIndex(i).x = i.toFloat()
+            }
+        }
+
+        ecgChart.data = data
+        ecgChart.notifyDataSetChanged()
+        ecgChart.setVisibleXRangeMaximum(MAX_SAMPLES_DISPLAY.toFloat())
+        ecgChart.moveViewToX(data.entryCount.toFloat())
+    }
+
+    private fun saveLiveBpmToFirebase(bpm: Int) {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        db.child(currentUid).child("ppg_sessions").child(today).child("values").setValue(bpm)
+    }
+
+    private fun generatePatientCode(): String {
+        val random = (10000..99999).random()
+        return random.toString(16).uppercase() // Removed the '#' symbol
+    }
+
+    private fun savePatientCode(code: String) {
+        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+        val rootRef = FirebaseDatabase.getInstance(databaseUrl).reference
+        
+        // Remove '#' for the database path key, but keep it in the user's profile if desired
+        val safeCodeKey = code.replace("#", "")
+        
+        val updates = hashMapOf<String, Any?>(
+            "users/$currentUid/patientCode" to code,
+            "patient_codes/$safeCodeKey" to currentUid
+        )
+        rootRef.updateChildren(updates)
+            .addOnFailureListener { e ->
+                Log.e("PatientHome", "Failed to save patient code: ${e.message}")
+            }
+    }
+
+    private fun loadAiSummary() {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val summaryRef = db.child(currentUid).child("ecg_sessions").child(today).child("aiSummary")
+        
+        summaryRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val report = snapshot.child("gemini_report").getValue(String::class.java)
+                val result = snapshot.child("result").getValue(String::class.java)
+                
+                if (!report.isNullOrEmpty()) {
+                    val fullSummary = if (!result.isNullOrEmpty()) {
+                        "Result: $result\n\n$report"
+                    } else {
+                        report
+                    }
+                    tvSummary.text = fullSummary
+                } else {
+                    tvSummary.text = "Awaiting AI summary..."
+                }
+            }
+            override fun onCancelled(error: DatabaseError) {}
         })
     }
 
     // ✅ Load ECG data for the current date only
     private fun loadTodayECG() {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        val ecgRef = db.child(currentUid).child("ecg_readings").child(today)
+        // Updated path to ecg_sessions as per new database structure
+        val ecgRef = db.child(currentUid).child("ecg_sessions").child(today).child("values")
 
         ecgRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val ecgValues = mutableListOf<Entry>()
-                val readings = snapshot.children.sortedBy { it.key?.toLongOrNull() ?: 0L }
-
-                readings.forEachIndexed { index, timeSnap ->
-                    val voltage = timeSnap.child("voltage").getValue(Double::class.java)
-                    if (voltage != null) {
-                        ecgValues.add(Entry(index.toFloat(), voltage.toFloat()))
+                
+                if (snapshot.exists() && snapshot.value is List<*>) {
+                    val list = snapshot.value as List<*>
+                    list.forEachIndexed { index, value ->
+                        val voltage = (value as? Number)?.toFloat() ?: 0f
+                        ecgValues.add(Entry(index.toFloat(), voltage))
                     }
                 }
-                updateECGChart(ecgValues)
+                
+                if (ecgValues.isNotEmpty()) {
+                    updateECGChart(ecgValues)
+                }
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Toast.makeText(this@PatientHomeActivity, "Failed to load ECG: ${error.message}", Toast.LENGTH_SHORT).show()
+                Log.e("PatientHome", "loadTodayECG:onCancelled", error.toException())
+                Toast.makeText(this@PatientHomeActivity, "ECG Load Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }

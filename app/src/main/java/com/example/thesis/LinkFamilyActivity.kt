@@ -2,12 +2,12 @@ package com.example.thesis
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
-import android.view.View
-
 
 class LinkFamilyActivity : AppCompatActivity() {
 
@@ -25,7 +25,8 @@ class LinkFamilyActivity : AppCompatActivity() {
 
         // Initialize Firebase
         auth = FirebaseAuth.getInstance()
-        database = FirebaseDatabase.getInstance().reference.child("users")
+        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+        database = FirebaseDatabase.getInstance(databaseUrl).reference
 
         // Bind views
         layoutPatientCode = findViewById(R.id.layoutPatientCode)
@@ -40,17 +41,23 @@ class LinkFamilyActivity : AppCompatActivity() {
 
         val currentUid = auth.currentUser?.uid ?: return
 
-        database.child(currentUid).get().addOnSuccessListener { snapshot ->
+        // Determine user role and setup UI
+        database.child("users").child(currentUid).get().addOnSuccessListener { snapshot ->
             val role = snapshot.child("role").getValue(String::class.java)
 
             if (role == "Patient") {
-                // Generate or show existing code
+                // Show existing code or generate a new one
                 layoutPatientCode.visibility = View.VISIBLE
                 val existingCode = snapshot.child("patientCode").getValue(String::class.java)
                 val code = existingCode ?: generatePatientCode()
 
                 if (existingCode == null) {
-                    database.child(currentUid).child("patientCode").setValue(code)
+                    // Store the code in both the user's profile and the secure lookup node
+                    val updates = hashMapOf<String, Any?>(
+                        "users/$currentUid/patientCode" to code,
+                        "patient_codes/$code" to currentUid
+                    )
+                    database.updateChildren(updates)
                 }
 
                 tvPatientCode.text = code
@@ -64,8 +71,7 @@ class LinkFamilyActivity : AppCompatActivity() {
 
     private fun generatePatientCode(): String {
         val random = (10000..99999).random()
-        val code = "#${random.toString(16)}"
-        return code
+        return random.toString(16).uppercase() // Removed the '#' symbol
     }
 
     private fun linkToPatient(familyUid: String) {
@@ -75,26 +81,47 @@ class LinkFamilyActivity : AppCompatActivity() {
             return
         }
 
-        // Find patient with this code
-        database.orderByChild("patientCode").equalTo(enteredCode).get()
+        // Remove '#' for the lookup path key
+        val safeCodeKey = enteredCode.replace("#", "")
+
+        // 1. Fetch the value directly from '/patient_codes/{safeCodeKey}'
+        database.child("patient_codes").child(safeCodeKey).get()
             .addOnSuccessListener { snapshot ->
+                // 2. If the snapshot exists, retrieve the patient's UID
                 if (snapshot.exists()) {
-                    val patientSnapshot = snapshot.children.first()
-                    val patientUid = patientSnapshot.key ?: return@addOnSuccessListener
+                    val patientUid = snapshot.getValue(String::class.java) ?: return@addOnSuccessListener
 
-                    // Link both users
-                    database.child(patientUid).child("linkedFamilyId").setValue(familyUid)
-                    database.child(familyUid).child("linkedPatientId").setValue(patientUid)
+                    // 3. Write linking values to both users using an atomic update
+                    val updates = hashMapOf<String, Any?>(
+                        "users/$patientUid/linkedFamilyId" to familyUid,
+                        "users/$familyUid/linkedPatientId" to patientUid
+                    )
 
-                    Toast.makeText(this, "Successfully linked to patient!", Toast.LENGTH_SHORT).show()
-                    startActivity(Intent(this, PatientProfileActivity::class.java))
-                    finish()
+                    database.updateChildren(updates)
+                        .addOnSuccessListener {
+                            Toast.makeText(this, "Successfully linked to patient!", Toast.LENGTH_SHORT).show()
+                            startActivity(Intent(this, FamilyHomeActivity::class.java)) // Fix: Redirect to FamilyHomeActivity if role is Family
+                            finish()
+                        }
+                        .addOnFailureListener { e ->
+                            // If this fails, it's likely because of Firebase Rules (cannot write to another user's node)
+                            Log.e("LinkFamily", "Failed to link: ${e.message}")
+                            Toast.makeText(this, "Failed to link: ${e.message}. Check your Firebase Rules.", Toast.LENGTH_LONG).show()
+                            
+                            // Fallback: Try at least to link the patient to the family member's own node
+                            database.child("users").child(familyUid).child("linkedPatientId").setValue(patientUid)
+                                .addOnSuccessListener {
+                                    Toast.makeText(this, "Partial link successful (only on your side).", Toast.LENGTH_SHORT).show()
+                                    startActivity(Intent(this, FamilyHomeActivity::class.java))
+                                    finish()
+                                }
+                        }
                 } else {
                     Toast.makeText(this, "Invalid patient code", Toast.LENGTH_SHORT).show()
                 }
             }
-            .addOnFailureListener {
-                Toast.makeText(this, "Failed to link: ${it.message}", Toast.LENGTH_SHORT).show()
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Failed to fetch patient code: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
 }

@@ -22,7 +22,6 @@ class SignupActivity : AppCompatActivity() {
     private lateinit var loginRedirect: TextView
 
     private var selectedRole: String? = null
-    private val databaseUrl = "https://thesis-test-274c6-default-rtdb.asia-southeast1.firebasedatabase.app/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +61,7 @@ class SignupActivity : AppCompatActivity() {
                 .addOnCompleteListener { task ->
                     if (task.isSuccessful) {
                         val uid = mAuth.currentUser!!.uid
+                        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
                         val db = FirebaseDatabase.getInstance(databaseUrl).reference.child("users").child(uid)
 
                         val userData = mapOf(

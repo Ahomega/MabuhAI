@@ -45,7 +45,8 @@ class PastReadingsActivity : AppCompatActivity() {
     }
 
     private fun loadDates() {
-        dbRef.child(patientId).child("ecg_readings")
+        // Updated to ecg_sessions
+        dbRef.child(patientId).child("ecg_sessions")
             .addListenerForSingleValueEvent(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     dateList.clear()

@@ -9,107 +9,117 @@
     android:padding="24dp"
     tools:context=".PatientProfileActivity">
 
-    <!-- Header -->
-    <LinearLayout
+    <!-- Main Content Scrollable -->
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="Profile"
-            android:textColor="@color/maroon"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:fontFamily="@font/poppins_semibold" />
-    </LinearLayout>
+            android:orientation="vertical">
 
-    <!-- Link Family Button -->
-    <Button
-        android:id="@+id/btnLinkFamily"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="Link Family"
-        android:textAllCaps="false"
-        android:layout_marginTop="20dp"
-        android:background="@drawable/rounded_button_red"
-        android:textColor="@color/white" />
+            <!-- Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-    <!-- Info Card -->
-    <LinearLayout
-        android:id="@+id/profileCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp"
-        android:layout_marginTop="20dp"
-        android:background="#FFF0F0"
-        android:gravity="center">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:gravity="center"
+                    android:text="Profile"
+                    android:textColor="@color/maroon"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvLinkedInfo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Loading..."
-            android:textColor="@color/maroon"
-            android:textSize="16sp" />
+            <!-- Link Family Button -->
+            <Button
+                android:id="@+id/btnLinkFamily"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/rounded_button_red"
+                android:text="Link Family"
+                android:textAllCaps="false"
+                android:textColor="@color/white" />
 
-        <TextView
-            android:id="@+id/tvCode"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textColor="@color/black"
-            android:textSize="18sp"
-            android:layout_marginTop="10dp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            <!-- Info Card -->
+            <LinearLayout
+                android:id="@+id/profileCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="#FFF0F0"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="24dp">
 
-    <!-- Profile description -->
-    <TextView
-        android:id="@+id/tvProfileDesc"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Profile description goes here."
-        android:textColor="@color/maroon"
-        android:textSize="14sp"
-        android:layout_marginTop="20dp"
-        android:gravity="center" />
+                <TextView
+                    android:id="@+id/tvLinkedInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Loading..."
+                    android:textColor="@color/maroon"
+                    android:textSize="16sp" />
 
-    <!-- Logout -->
-    <Button
-        android:id="@+id/btnLogout"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="LOG OUT"
-        android:layout_gravity="center"
-        android:textAllCaps="false"
-        android:textColor="@color/white"
-        android:background="@drawable/rounded_button_red"
-        android:layout_marginTop="40dp" />
+                <TextView
+                    android:id="@+id/tvCode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text=""
+                    android:textColor="@color/black"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
-    <!-- Reading History -->
-    <Button
-        android:id="@+id/btnPastReadings"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="View Past ECG Readings"
-        android:layout_marginTop="16dp"/>
+            <!-- Profile description -->
+            <TextView
+                android:id="@+id/tvProfileDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:text="Profile description goes here."
+                android:textColor="@color/maroon"
+                android:textSize="14sp" />
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="150dp" />
+            <!-- Logout -->
+            <Button
+                android:id="@+id/btnLogout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginTop="40dp"
+                android:background="@drawable/rounded_button_red"
+                android:text="LOG OUT"
+                android:textAllCaps="false"
+                android:textColor="@color/white" />
+
+            <!-- Reading History -->
+            <Button
+                android:id="@+id/btnPastReadings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="View Past ECG Readings" />
+
+        </LinearLayout>
+    </ScrollView>
 
     <!-- Bottom Navigation -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigationView"
         android:layout_width="match_parent"
         android:layout_height="60dp"
-        android:layout_marginTop="20dp"
         android:background="@color/white"
         app:itemIconTint="@color/maroon"
         app:itemTextColor="@color/maroon"

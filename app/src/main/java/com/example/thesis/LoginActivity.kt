@@ -16,9 +16,6 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var signupBtn: TextView
     private lateinit var characterImage: ImageView
 
-    private val databaseUrl =
-        "https://thesis-test-274c6-default-rtdb.asia-southeast1.firebasedatabase.app/"
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
@@ -46,6 +43,7 @@ class LoginActivity : AppCompatActivity() {
                     showReaction(R.drawable.vector_happy)
 
                     val uid = mAuth.currentUser!!.uid
+                    val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
                     val db = FirebaseDatabase.getInstance(databaseUrl).reference.child("users").child(uid)
 
                     db.get().addOnSuccessListener { snapshot ->

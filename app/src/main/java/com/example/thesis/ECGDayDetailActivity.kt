@@ -40,18 +40,18 @@ class ECGDayDetailActivity : AppCompatActivity() {
 
     private fun loadECGReadings(date: String) {
         val targetId = patientId ?: return
-        val readingsRef = dbRef.child(targetId).child("ecg_readings").child(date)
+        // Updated to ecg_sessions
+        val readingsRef = dbRef.child(targetId).child("ecg_sessions").child(date).child("values")
 
         readingsRef.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val entries = mutableListOf<Entry>()
-                var index = 0f
-
-                for (readingSnap in snapshot.children) {
-                    val voltage = readingSnap.child("voltage").getValue(Double::class.java)
-                    if (voltage != null) {
-                        entries.add(Entry(index, voltage.toFloat()))
-                        index += 1f
+                
+                if (snapshot.exists() && snapshot.value is List<*>) {
+                    val list = snapshot.value as List<*>
+                    list.forEachIndexed { index, value ->
+                        val voltage = (value as? Number)?.toFloat() ?: 0f
+                        entries.add(Entry(index.toFloat(), voltage))
                     }
                 }
 

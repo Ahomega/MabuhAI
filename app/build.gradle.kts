@@ -65,6 +65,12 @@ dependencies {
     implementation("com.google.firebase:firebase-storage")
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
 
+    // Networking
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

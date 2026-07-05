@@ -33,7 +33,8 @@ class FamilyProfileActivity : AppCompatActivity() {
         bottomNav = findViewById(R.id.bottomNavigationView)
 
         auth = FirebaseAuth.getInstance()
-        db = FirebaseDatabase.getInstance().reference.child("users")
+        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+        db = FirebaseDatabase.getInstance(databaseUrl).reference.child("users")
         currentUid = auth.currentUser?.uid ?: return
         Log.d("AuthCheck", "Current user: ${FirebaseAuth.getInstance().currentUser?.uid}")
 

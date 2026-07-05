@@ -32,7 +32,8 @@ class PatientProfileActivity : AppCompatActivity() {
         bottomNav = findViewById(R.id.bottomNavigationView)
 
         auth = FirebaseAuth.getInstance()
-        db = FirebaseDatabase.getInstance().reference.child("users")
+        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+        db = FirebaseDatabase.getInstance(databaseUrl).reference.child("users")
         currentUid = auth.currentUser?.uid ?: return
         Log.d("AuthCheck", "Current user: ${FirebaseAuth.getInstance().currentUser?.uid}")
 
@@ -81,16 +82,21 @@ class PatientProfileActivity : AppCompatActivity() {
                 val role = snapshot.child("role").getValue(String::class.java)
                 val linkedFamily = snapshot.child("linkedFamilyId").getValue(String::class.java)
                 val linkedPatient = snapshot.child("linkedPatientId").getValue(String::class.java)
-                val code = snapshot.child("patientCode").getValue(String::class.java)
 
                 when (role) {
                     "Patient" -> {
+                        var patientCode = snapshot.child("patientCode").getValue(String::class.java)
+                        if (patientCode == null) {
+                            patientCode = generatePatientCode()
+                            savePatientCode(patientCode)
+                        }
+
                         if (linkedFamily != null && linkedFamily.isNotEmpty()) {
                             tvLinkedInfo.text = "Linked to Family ID: $linkedFamily"
                         } else {
                             tvLinkedInfo.text = "No family linked yet"
                         }
-                        tvCode.text = "Patient Code: ${code ?: "Not generated"}"
+                        tvCode.text = "Patient Code: $patientCode"
                     }
 
                     "Family" -> {
@@ -113,5 +119,19 @@ class PatientProfileActivity : AppCompatActivity() {
                 Toast.makeText(this@PatientProfileActivity, "Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
+    }
+
+    private fun generatePatientCode(): String {
+        val random = (10000..99999).random()
+        return "#${random.toString(16)}"
+    }
+
+    private fun savePatientCode(code: String) {
+        val rootRef = FirebaseDatabase.getInstance().reference
+        val updates = hashMapOf<String, Any?>(
+            "users/$currentUid/patientCode" to code,
+            "patient_codes/$code" to currentUid
+        )
+        rootRef.updateChildren(updates)
     }
 }

@@ -69,7 +69,8 @@ class FamilyChatActivity : AppCompatActivity() {
     }
 
     private fun fetchUserRoleAndLink() {
-        val userRef = FirebaseDatabase.getInstance().reference.child("users").child(currentUserUid)
+        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+        val userRef = FirebaseDatabase.getInstance(databaseUrl).reference.child("users").child(currentUserUid)
         userRef.get().addOnSuccessListener { snapshot ->
             val role = snapshot.child("role").getValue(String::class.java)
             when (role) {
@@ -98,7 +99,8 @@ class FamilyChatActivity : AppCompatActivity() {
                     "${linkedUid}_$currentUserUid"
 
                 Log.d("ChatActivity", "Chat path: $chatPath")
-                database = FirebaseDatabase.getInstance().reference.child("chats").child(chatPath)
+                val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+                database = FirebaseDatabase.getInstance(databaseUrl).reference.child("chats").child(chatPath)
                 listenForMessages()
             } else {
                 Toast.makeText(this, "No linked user yet", Toast.LENGTH_SHORT).show()

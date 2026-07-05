@@ -19,6 +19,7 @@ import com.google.firebase.database.*
 class FamilyHomeActivity : AppCompatActivity() {
 
     private lateinit var tvHeartStatus: TextView
+    private lateinit var tvDescription: TextView
     private lateinit var bottomNav: BottomNavigationView
     private lateinit var ecgChart: LineChart
     private lateinit var db: DatabaseReference
@@ -32,6 +33,7 @@ class FamilyHomeActivity : AppCompatActivity() {
 
         // Initialize views
         tvHeartStatus = findViewById(R.id.tvHeartStatus)
+        tvDescription = findViewById(R.id.tvDescription)
         bottomNav = findViewById(R.id.bottomNavigationView)
         ecgChart = findViewById(R.id.ecgChart)
 
@@ -48,7 +50,8 @@ class FamilyHomeActivity : AppCompatActivity() {
         }
 
         currentUserUid = firebaseUser.uid
-        db = FirebaseDatabase.getInstance().reference.child("users")
+        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+        db = FirebaseDatabase.getInstance(databaseUrl).reference.child("users")
         setupBottomNav()
 
         Log.d("FamilyHomeActivity", "Current user UID: $currentUserUid")
@@ -75,6 +78,7 @@ class FamilyHomeActivity : AppCompatActivity() {
                 } else {
                     loadPatientData(linkedPatientId)
                     loadLatestECG(linkedPatientId)
+                    loadAiSummary(linkedPatientId)
                 }
             }
             .addOnFailureListener {
@@ -89,21 +93,36 @@ class FamilyHomeActivity : AppCompatActivity() {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val name = snapshot.child("name").getValue(String::class.java) ?: "Unknown"
                 val patientCode = snapshot.child("patientCode").getValue(String::class.java) ?: "N/A"
-                val systolic = snapshot.child("ppg/systolic").getValue(Int::class.java) ?: 0
-                val diastolic = snapshot.child("ppg/diastolic").getValue(Int::class.java) ?: 0
+                
+                // Updated PPG/BP logic to match PatientHomeActivity
+                val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                val ppgBpm = snapshot.child("ppg_sessions").child(today).child("values").getValue(Int::class.java) ?: 0
+                val bpString = snapshot.child("BP_sessions").child(today).getValue(String::class.java) ?: "0/0"
+                val bpParts = bpString.split("/")
+                val systolic = bpParts.getOrNull(0)?.toIntOrNull() ?: 0
+                val diastolic = bpParts.getOrNull(1)?.toIntOrNull() ?: 0
 
-                val status = if (systolic in 90..130 && diastolic in 60..90) "NORMAL" else "IRREGULAR"
+                val status = when {
+                    systolic == 0 -> "AWAITING DATA"
+                    systolic in 90..130 && diastolic in 60..90 -> "NORMAL"
+                    else -> "IRREGULAR"
+                }
                 tvHeartStatus.text = "STATUS : $status"
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Log.e("Firebase", "Failed to read patient data: ${error.message}")
+                Log.e("FamilyHome", "loadPatientData:onCancelled ${error.message} - ${error.details}")
+                if (error.code == DatabaseError.PERMISSION_DENIED) {
+                    tvHeartStatus.text = "STATUS : PERMISSION DENIED"
+                }
+                Toast.makeText(this@FamilyHomeActivity, "Patient Data Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }
 
     private fun loadLatestECG(patientId: String) {
-        val ecgRef = db.child(patientId).child("ecg_readings")
+        // Updated to ecg_sessions
+        val ecgRef = db.child(patientId).child("ecg_sessions")
         ecgRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 if (!snapshot.exists()) {
@@ -114,12 +133,13 @@ class FamilyHomeActivity : AppCompatActivity() {
                 val latestDateNode = snapshot.children.maxByOrNull { it.key.toString() }
                 latestDateNode?.let { dateSnap ->
                     val ecgValues = mutableListOf<Entry>()
-                    val readings = dateSnap.children.sortedBy { it.key.toString().toLongOrNull() ?: 0L }
-
-                    readings.forEachIndexed { index, timeSnap ->
-                        val voltage = timeSnap.child("voltage").getValue(Double::class.java)
-                        if (voltage != null) {
-                            ecgValues.add(Entry(index.toFloat(), voltage.toFloat()))
+                    val valuesSnap = dateSnap.child("values")
+                    
+                    if (valuesSnap.exists() && valuesSnap.value is List<*>) {
+                        val list = valuesSnap.value as List<*>
+                        list.forEachIndexed { index, value ->
+                            val voltage = (value as? Number)?.toFloat() ?: 0f
+                            ecgValues.add(Entry(index.toFloat(), voltage))
                         }
                     }
                     updateECGChart(ecgValues)
@@ -127,8 +147,33 @@ class FamilyHomeActivity : AppCompatActivity() {
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Log.e("Firebase", "Failed to read ECG: ${error.message}")
+                Log.e("FamilyHome", "loadLatestECG:onCancelled", error.toException())
+                Toast.makeText(this@FamilyHomeActivity, "ECG Load Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
+        })
+    }
+
+    private fun loadAiSummary(patientId: String) {
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+        val summaryRef = db.child(patientId).child("ecg_sessions").child(today).child("aiSummary")
+
+        summaryRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val report = snapshot.child("gemini_report").getValue(String::class.java)
+                val result = snapshot.child("result").getValue(String::class.java)
+
+                if (!report.isNullOrEmpty()) {
+                    val fullSummary = if (!result.isNullOrEmpty()) {
+                        "Result: $result\n\n$report"
+                    } else {
+                        report
+                    }
+                    tvDescription.text = fullSummary
+                } else {
+                    tvDescription.text = "Awaiting AI summary..."
+                }
+            }
+            override fun onCancelled(error: DatabaseError) {}
         })
     }
 
