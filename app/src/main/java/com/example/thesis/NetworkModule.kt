@@ -38,8 +38,21 @@ object NetworkModule {
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    val ecgService: ECGService by lazy {
-        Retrofit.Builder()
+    private var _ecgService: ECGService? = null
+    val ecgService: ECGService
+        get() {
+            if (_ecgService == null) {
+                _ecgService = createService()
+            }
+            return _ecgService!!
+        }
+
+    fun refreshService() {
+        _ecgService = createService()
+    }
+
+    private fun createService(): ECGService {
+        return Retrofit.Builder()
             .baseUrl(Constants.BASE_URL)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())

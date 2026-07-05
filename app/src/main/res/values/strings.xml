@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Thesis</string>
+    <string name="notifications">Notifications</string>
     <string-array name="user_roles">
         <item>Elderly</item>
         <item>Family</item>

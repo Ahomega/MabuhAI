@@ -3,6 +3,7 @@ package com.example.thesis
 import android.content.Intent
 import android.os.Bundle
 import android.widget.*
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
@@ -15,6 +16,7 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var loginBtn: Button
     private lateinit var signupBtn: TextView
     private lateinit var characterImage: ImageView
+    private lateinit var settingsBtn: ImageView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,6 +29,11 @@ class LoginActivity : AppCompatActivity() {
         loginBtn = findViewById(R.id.buttonLogin)
         signupBtn = findViewById(R.id.buttonSignup)
         characterImage = findViewById(R.id.imageCharacter)
+        settingsBtn = findViewById(R.id.buttonSettings)
+
+        settingsBtn.setOnClickListener {
+            showIpDialog()
+        }
 
         loginBtn.setOnClickListener {
             val email = emailInput.text.toString().trim()
@@ -78,5 +85,28 @@ class LoginActivity : AppCompatActivity() {
             .withEndAction {
                 characterImage.animate().scaleX(1f).scaleY(1f).setDuration(150)
             }
+    }
+
+    private fun showIpDialog() {
+        val urlManager = UrlManager(this)
+        val input = EditText(this)
+        input.setText(urlManager.baseUrl)
+        input.hint = "http://192.168.1.XX:8080/"
+
+        AlertDialog.Builder(this)
+            .setTitle("Server Configuration")
+            .setMessage("Enter the backend server URL:")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val newUrl = input.text.toString().trim()
+                if (newUrl.isNotEmpty()) {
+                    urlManager.baseUrl = newUrl
+                    Constants.BASE_URL = urlManager.baseUrl
+                    NetworkModule.refreshService()
+                    Toast.makeText(this, "URL updated to: ${Constants.BASE_URL}", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 }

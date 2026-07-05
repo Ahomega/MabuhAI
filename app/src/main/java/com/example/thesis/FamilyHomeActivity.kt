@@ -3,6 +3,7 @@ package com.example.thesis
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -54,6 +55,10 @@ class FamilyHomeActivity : AppCompatActivity() {
         db = FirebaseDatabase.getInstance(databaseUrl).reference.child("users")
         setupBottomNav()
 
+        findViewById<ImageButton>(R.id.btnNotifications).setOnClickListener {
+            startActivity(Intent(this, NotificationsActivity::class.java))
+        }
+
         Log.d("FamilyHomeActivity", "Current user UID: $currentUserUid")
 
         // Step 1: Fetch family user's email
@@ -91,13 +96,11 @@ class FamilyHomeActivity : AppCompatActivity() {
         val patientRef = db.child(patientId)
         patientRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val name = snapshot.child("name").getValue(String::class.java) ?: "Unknown"
-                val patientCode = snapshot.child("patientCode").getValue(String::class.java) ?: "N/A"
+                // Find the latest BP session available instead of just today
+                val bpSessions = snapshot.child("BP_sessions")
+                val latestBpSnap = bpSessions.children.maxByOrNull { it.key.toString() }
                 
-                // Updated PPG/BP logic to match PatientHomeActivity
-                val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                val ppgBpm = snapshot.child("ppg_sessions").child(today).child("values").getValue(Int::class.java) ?: 0
-                val bpString = snapshot.child("BP_sessions").child(today).getValue(String::class.java) ?: "0/0"
+                val bpString = latestBpSnap?.getValue(String::class.java) ?: "0/0"
                 val bpParts = bpString.split("/")
                 val systolic = bpParts.getOrNull(0)?.toIntOrNull() ?: 0
                 val diastolic = bpParts.getOrNull(1)?.toIntOrNull() ?: 0
@@ -107,7 +110,9 @@ class FamilyHomeActivity : AppCompatActivity() {
                     systolic in 90..130 && diastolic in 60..90 -> "NORMAL"
                     else -> "IRREGULAR"
                 }
-                tvHeartStatus.text = "STATUS : $status"
+                
+                val dateLabel = latestBpSnap?.key ?: "N/A"
+                tvHeartStatus.text = "STATUS : $status ($dateLabel)"
             }
 
             override fun onCancelled(error: DatabaseError) {
@@ -154,23 +159,26 @@ class FamilyHomeActivity : AppCompatActivity() {
     }
 
     private fun loadAiSummary(patientId: String) {
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-        val summaryRef = db.child(patientId).child("ecg_sessions").child(today).child("aiSummary")
-
-        summaryRef.addValueEventListener(object : ValueEventListener {
+        // Change to look for the latest ecg_session's summary
+        val ecgRef = db.child(patientId).child("ecg_sessions")
+        ecgRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val report = snapshot.child("gemini_report").getValue(String::class.java)
-                val result = snapshot.child("result").getValue(String::class.java)
+                val latestSessionSnap = snapshot.children.maxByOrNull { it.key.toString() }
+                val summarySnap = latestSessionSnap?.child("aiSummary")
+                
+                val report = summarySnap?.child("gemini_report")?.getValue(String::class.java)
+                val result = summarySnap?.child("result")?.getValue(String::class.java)
 
                 if (!report.isNullOrEmpty()) {
+                    val dateLabel = latestSessionSnap?.key ?: ""
                     val fullSummary = if (!result.isNullOrEmpty()) {
-                        "Result: $result\n\n$report"
+                        "Date: $dateLabel\nResult: $result\n\n$report"
                     } else {
-                        report
+                        "Date: $dateLabel\n\n$report"
                     }
                     tvDescription.text = fullSummary
                 } else {
-                    tvDescription.text = "Awaiting AI summary..."
+                    tvDescription.text = "Awaiting AI summary for latest session..."
                 }
             }
             override fun onCancelled(error: DatabaseError) {}

@@ -16,6 +16,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import android.content.Intent
+import java.util.*
 
 
 class PatientChatActivity : AppCompatActivity() {
@@ -102,6 +103,13 @@ class PatientChatActivity : AppCompatActivity() {
                 val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
                 database = FirebaseDatabase.getInstance(databaseUrl).reference.child("chats").child(chatPath)
                 listenForMessages()
+
+                // Handle preset message from PresetMessageActivity
+                val preset = intent.getStringExtra("presetMessage")
+                if (!preset.isNullOrEmpty()) {
+                    intent.removeExtra("presetMessage")
+                    sendMessage(preset)
+                }
             } else {
                 Toast.makeText(this, "No linked user yet", Toast.LENGTH_SHORT).show()
             }
@@ -169,9 +177,33 @@ class PatientChatActivity : AppCompatActivity() {
             .setValue(message)
             .addOnSuccessListener {
                 Log.d("ChatActivity", "Message sent: $text")
+                if (isPatientMode) {
+                    createNotificationForMessage(text)
+                }
             }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Failed to send message: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun createNotificationForMessage(text: String) {
+        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
+        val rootRef = FirebaseDatabase.getInstance(databaseUrl).reference
+        
+        val notificationId = rootRef.child("notifications").child(currentUserUid).push().key ?: return
+        
+        val timestamp = System.currentTimeMillis().toString()
+        
+        val notification = NotificationItem(
+            title = "Patient Alert",
+            message = text,
+            timestamp = timestamp,
+            details = "Sent from Chat"
+        )
+        
+        rootRef.child("notifications").child(currentUserUid).child(notificationId).setValue(notification)
+            .addOnSuccessListener {
+                Log.d("ChatActivity", "Notification created for: $text")
             }
     }
 

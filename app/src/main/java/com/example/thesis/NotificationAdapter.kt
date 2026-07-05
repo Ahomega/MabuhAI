@@ -23,7 +23,14 @@ class NotificationAdapter(private val notifications: List<NotificationItem>) :
         holder.message.text = item.message
 
         val date = item.timestamp?.let {
-            SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(it))
+            if (it.isEmpty()) return@let "Unknown time"
+            try {
+                val timeMillis = it.toLong()
+                SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(timeMillis))
+            } catch (e: Exception) {
+                // If it's not a long, it might be a pre-formatted string or something else
+                it
+            }
         } ?: "Unknown time"
         holder.timestamp.text = date
     }

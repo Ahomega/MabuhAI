@@ -14,6 +14,7 @@
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
 
     <application
+        android:name=".ThesisApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -28,8 +29,10 @@
         <activity android:name=".PatientHomeActivity" />
         <activity android:name=".PrivacyNoticeActivity" />
         <activity android:name=".SignupActivity" />
-        <activity android:name=".PatientChatActivity" />
-        <activity android:name=".FamilyChatActivity" />
+        <activity android:name=".PatientChatActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".FamilyChatActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".StartActivity" />
         <activity android:name=".NotificationsActivity" />
         <activity android:name=".PatientProfileActivity" />

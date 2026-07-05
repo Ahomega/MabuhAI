@@ -2,6 +2,10 @@
 <resources>
 
     <style name="Theme.Thesis" parent="Theme.AppCompat.Light.NoActionBar">
+        <!-- Status Bar color -->
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <!-- Ensure status bar icons are dark since background is white -->
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
 </resources>
