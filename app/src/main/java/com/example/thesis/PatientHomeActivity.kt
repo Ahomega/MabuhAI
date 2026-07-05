@@ -388,22 +388,19 @@ class PatientHomeActivity : AppCompatActivity() {
             }
     }
 
+    // Location: PatientHomeActivity.kt
     private fun loadAiSummary() {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        // Ensure this path matches your Firebase exactly
         val summaryRef = db.child(currentUid).child("ecg_sessions").child(today).child("aiSummary")
-        
+
         summaryRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val report = snapshot.child("gemini_report").getValue(String::class.java)
                 val result = snapshot.child("result").getValue(String::class.java)
-                
+
                 if (!report.isNullOrEmpty()) {
-                    val fullSummary = if (!result.isNullOrEmpty()) {
-                        "Result: $result\n\n$report"
-                    } else {
-                        report
-                    }
-                    tvSummary.text = fullSummary
+                    tvSummary.text = "Result: $result\n\n$report"
                 } else {
                     tvSummary.text = "Awaiting AI summary..."
                 }

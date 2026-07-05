@@ -2,7 +2,9 @@ package com.example.thesis
 
 import android.graphics.Color
 import android.os.Bundle
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.ui.semantics.text
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.Description
 import com.github.mikephil.charting.data.Entry
@@ -17,25 +19,36 @@ class ECGDayDetailActivity : AppCompatActivity() {
     private lateinit var dbRef: DatabaseReference
     private var patientId: String? = null
 
+    // Inside ECGDayDetailActivity.kt
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ecg_day_detail)
 
         chart = findViewById(R.id.ecgChart)
-        dbRef = FirebaseDatabase.getInstance().reference.child("users")
+        // Add these lines to link the summary views
+        val tvResult: TextView = findViewById(R.id.tvResult)
+        val tvSummary: TextView = findViewById(R.id.tvSummary)
 
         val date = intent.getStringExtra("selectedDate") ?: return
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
 
-        // Detect if current user is a Family member
-        dbRef.child(uid).child("linkedPatientId").get().addOnSuccessListener { snapshot ->
-            patientId = snapshot.getValue(String::class.java) ?: uid
-            loadECGReadings(date)
-        }.addOnFailureListener {
-            // Fallback: if not a family user, use self
-            patientId = uid
-            loadECGReadings(date)
-        }
+        // Fetch the summary for this specific date
+        val summaryRef = FirebaseDatabase.getInstance().reference
+            .child("users").child(uid).child("ecg_sessions").child(date).child("aiSummary")
+
+        summaryRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val report = snapshot.child("gemini_report").getValue(String::class.java)
+                val result = snapshot.child("result").getValue(String::class.java)
+
+                tvResult.text = "AI Result: ${result ?: "N/A"}"
+                tvSummary.text = report ?: "No summary available for this date."
+            }
+            override fun onCancelled(error: DatabaseError) {}
+        })
+
+        loadECGReadings(date) // Your existing graph loading function
     }
 
     private fun loadECGReadings(date: String) {
