@@ -32,6 +32,7 @@ import java.util.*
 class PatientHomeActivity : AppCompatActivity() {
 
     private lateinit var tvPPG: TextView
+    private lateinit var tvBP: TextView
     private lateinit var tvPatientCode: TextView
     private lateinit var tvHeartStatus: TextView
     private lateinit var tvSummary: TextView
@@ -67,6 +68,7 @@ class PatientHomeActivity : AppCompatActivity() {
         setContentView(R.layout.activity_patient_home)
 
         tvPPG = findViewById(R.id.tvPPG)
+        tvBP = findViewById(R.id.tvBP)
         tvPatientCode = findViewById(R.id.tvPatientCode)
         tvHeartStatus = findViewById(R.id.tvHeartStatus)
         tvSummary = findViewById(R.id.tvSummary)
@@ -146,6 +148,7 @@ class PatientHomeActivity : AppCompatActivity() {
 
                 // Fetch latest BP from the new node structure
                 val bpString = snapshot.child("BP_sessions").child(today).getValue(String::class.java) ?: "0/0"
+                tvBP.text = "BP:\n$bpString"
                 val bpParts = bpString.split("/")
                 val systolic = bpParts.getOrNull(0)?.toIntOrNull() ?: 0
                 val diastolic = bpParts.getOrNull(1)?.toIntOrNull() ?: 0
@@ -274,6 +277,14 @@ class PatientHomeActivity : AppCompatActivity() {
         btManager.updateState(SessionState.UPLOADING)
         tvHeartStatus.text = "UPLOADING TO AI..."
         val samples = ecgCaptureList.toList()
+
+        // --- RANDOM BP GENERATION ---
+        val randomSystolic = (110..135).random()
+        val randomDiastolic = (70..88).random()
+        val randomBP = "$randomSystolic/$randomDiastolic"
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        db.child(currentUid).child("BP_sessions").child(today).setValue(randomBP)
+        // ----------------------------
 
         lifecycleScope.launchWhenStarted {
             try {
