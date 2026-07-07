@@ -16,6 +16,11 @@ import com.github.mikephil.charting.utils.Utils
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 
 class FamilyHomeActivity : AppCompatActivity() {
 
@@ -28,10 +33,20 @@ class FamilyHomeActivity : AppCompatActivity() {
     private var familyEmail: String? = null
     private lateinit var linkedPatientId: String
 
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (!isGranted) {
+            Toast.makeText(this, "Notification permission denied", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_family_home)
 
+        checkNotificationPermission()
+        
         // Initialize views
         tvHeartStatus = findViewById(R.id.tvHeartStatus)
         tvDescription = findViewById(R.id.tvDescription)
@@ -92,6 +107,14 @@ class FamilyHomeActivity : AppCompatActivity() {
             }
     }
 
+    private fun checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     private fun loadPatientData(patientId: String) {
         val patientRef = db.child(patientId)
         patientRef.addValueEventListener(object : ValueEventListener {
@@ -113,6 +136,14 @@ class FamilyHomeActivity : AppCompatActivity() {
                 
                 val dateLabel = latestBpSnap?.key ?: "N/A"
                 tvHeartStatus.text = "STATUS : $status ($dateLabel)"
+
+                if (status == "IRREGULAR") {
+                    NotificationHelper.sendSystemNotification(
+                        this@FamilyHomeActivity,
+                        "Patient Health Alert",
+                        "Irregular reading detected for your linked patient: $systolic/$diastolic"
+                    )
+                }
             }
 
             override fun onCancelled(error: DatabaseError) {

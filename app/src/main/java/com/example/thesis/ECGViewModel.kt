@@ -76,6 +76,17 @@ class ECGViewModel(private val bleManager: BleManager) : ViewModel() {
             "updatedAt" to System.currentTimeMillis()
         )
         database.child("users").child(uid).child("vitals").setValue(vitals)
+
+        // Alert if BPM is outside normal range (e.g., < 60 or > 100 at rest)
+        if (bpm > 100 || (bpm < 60 && bpm > 0)) {
+            val alertMsg = "Abnormal heart rate detected: $bpm BPM"
+            NotificationHelper.createDatabaseNotification(
+                targetUid = uid,
+                title = "Vitals Alert",
+                message = alertMsg,
+                details = "BPM: $bpm"
+            )
+        }
     }
 
     private suspend fun uploadEcgData(samples: IntArray) {

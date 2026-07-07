@@ -169,6 +169,13 @@ class FamilyChatActivity : AppCompatActivity() {
             .setValue(message)
             .addOnSuccessListener {
                 Log.d("ChatActivity", "Message sent: $text")
+                // Create database notification for the linked patient
+                NotificationHelper.createDatabaseNotification(
+                    targetUid = linkedUid,
+                    title = "New Message",
+                    message = text,
+                    details = "From Family"
+                )
             }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Failed to send message: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -182,6 +189,15 @@ class FamilyChatActivity : AppCompatActivity() {
                 val message = snapshot.getValue(Message::class.java) ?: return
                 chatAdapter.addMessage(message)
                 chatRecyclerView.scrollToPosition(messageList.size - 1)
+
+                // If message is from the OTHER user, show a system notification
+                if (message.senderUid != currentUserUid) {
+                    NotificationHelper.sendSystemNotification(
+                        this@FamilyChatActivity,
+                        "New Message",
+                        message.text ?: ""
+                    )
+                }
             }
 
             override fun onChildChanged(snapshot: DataSnapshot, previousChildName: String?) {}

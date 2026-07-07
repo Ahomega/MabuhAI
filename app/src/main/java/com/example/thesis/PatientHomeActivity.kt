@@ -162,6 +162,21 @@ class PatientHomeActivity : AppCompatActivity() {
 
                 if (status == "IRREGULAR") {
                     sendAlertEmail(familyEmail, systolic, diastolic)
+                    
+                    val alertMsg = "Irregular heart reading detected: $systolic/$diastolic"
+                    // Create database notification for this patient (visible to both patient and family)
+                    NotificationHelper.createDatabaseNotification(
+                        targetUid = currentUid,
+                        title = "Health Alert",
+                        message = alertMsg,
+                        details = "BP Reading: $systolic/$diastolic"
+                    )
+                    // Show system notification on patient's device
+                    NotificationHelper.sendSystemNotification(
+                        this@PatientHomeActivity,
+                        "Health Alert",
+                        alertMsg
+                    )
                 }
 
                 loadAiSummary()
@@ -191,6 +206,10 @@ class PatientHomeActivity : AppCompatActivity() {
             permissions.add(android.Manifest.permission.BLUETOOTH_CONNECT)
         } else {
             permissions.add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissions.add(android.Manifest.permission.POST_NOTIFICATIONS)
         }
 
         val missingPermissions = permissions.filter {

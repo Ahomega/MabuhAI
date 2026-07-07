@@ -177,36 +177,18 @@ class PatientChatActivity : AppCompatActivity() {
             .setValue(message)
             .addOnSuccessListener {
                 Log.d("ChatActivity", "Message sent: $text")
-                if (isPatientMode) {
-                    createNotificationForMessage(text)
-                }
+                // Create database notification for the linked user
+                NotificationHelper.createDatabaseNotification(
+                    targetUid = linkedUid,
+                    title = "New Message",
+                    message = text,
+                    details = "From Patient"
+                )
             }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Failed to send message: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
-
-    private fun createNotificationForMessage(text: String) {
-        val databaseUrl = "https://mabuhai-2025-default-rtdb.asia-southeast1.firebasedatabase.app"
-        val rootRef = FirebaseDatabase.getInstance(databaseUrl).reference
-        
-        val notificationId = rootRef.child("notifications").child(currentUserUid).push().key ?: return
-        
-        val timestamp = System.currentTimeMillis().toString()
-        
-        val notification = NotificationItem(
-            title = "Patient Alert",
-            message = text,
-            timestamp = timestamp,
-            details = "Sent from Chat"
-        )
-        
-        rootRef.child("notifications").child(currentUserUid).child(notificationId).setValue(notification)
-            .addOnSuccessListener {
-                Log.d("ChatActivity", "Notification created for: $text")
-            }
-    }
-
 
     private fun listenForMessages() {
         database.addChildEventListener(object : ChildEventListener {
@@ -214,6 +196,15 @@ class PatientChatActivity : AppCompatActivity() {
                 val message = snapshot.getValue(Message::class.java) ?: return
                 chatAdapter.addMessage(message)
                 chatRecyclerView.scrollToPosition(messageList.size - 1)
+
+                // If message is from the OTHER user, show a system notification
+                if (message.senderUid != currentUserUid) {
+                    NotificationHelper.sendSystemNotification(
+                        this@PatientChatActivity,
+                        "New Message",
+                        message.text ?: ""
+                    )
+                }
             }
 
             override fun onChildChanged(snapshot: DataSnapshot, previousChildName: String?) {}
