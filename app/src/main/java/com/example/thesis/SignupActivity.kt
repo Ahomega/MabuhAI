@@ -2,6 +2,7 @@ package com.example.thesis
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -53,7 +54,7 @@ class SignupActivity : AppCompatActivity() {
             val password = passwordInput.text.toString().trim()
 
             if (email.isEmpty() || password.isEmpty() || selectedRole == null) {
-                Toast.makeText(this, "Please fill all fields and select a role", Toast.LENGTH_SHORT).show()
+                Log.w("SignupActivity", "Please fill all fields and select a role")
                 return@setOnClickListener
             }
 
@@ -79,11 +80,11 @@ class SignupActivity : AppCompatActivity() {
                             }
                             finish()
                         }.addOnFailureListener {
-                            Toast.makeText(this, "Failed to save user data.", Toast.LENGTH_SHORT).show()
+                            Log.e("SignupActivity", "Failed to save user data.")
                         }
 
                     } else {
-                        Toast.makeText(this, "Signup failed: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+                        Log.e("SignupActivity", "Signup failed: ${task.exception?.message}")
                     }
                 }
         }

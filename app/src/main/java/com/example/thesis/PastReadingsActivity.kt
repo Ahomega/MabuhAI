@@ -2,7 +2,7 @@ package com.example.thesis
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
+import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -40,7 +40,7 @@ class PastReadingsActivity : AppCompatActivity() {
                 loadDates()
             }
             .addOnFailureListener {
-                Toast.makeText(this, "Failed to load patient info", Toast.LENGTH_SHORT).show()
+                Log.e("PastReadings", "Failed to load patient info")
             }
     }
 

@@ -2,6 +2,7 @@ package com.example.thesis
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -41,7 +42,7 @@ class LoginActivity : AppCompatActivity() {
 
             if (email.isEmpty() || password.isEmpty()) {
                 showReaction(R.drawable.vector_sad)
-                Toast.makeText(this, "Fill all fields", Toast.LENGTH_SHORT).show()
+                Log.w("LoginActivity", "Fill all fields")
                 return@setOnClickListener
             }
 
@@ -64,12 +65,12 @@ class LoginActivity : AppCompatActivity() {
                                 startActivity(Intent(this, FamilyHomeActivity::class.java))
                                 finish()
                             }
-                            else -> Toast.makeText(this, "Role not assigned", Toast.LENGTH_SHORT).show()
+                            else -> Log.e("LoginActivity", "Role not assigned")
                         }
                     }
                 } else {
                     showReaction(R.drawable.vector_sad)
-                    Toast.makeText(this, "Login failed: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+                    Log.e("LoginActivity", "Login failed: ${task.exception?.message}")
                 }
             }
         }

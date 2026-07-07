@@ -8,7 +8,6 @@ import android.widget.ImageButton
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -88,7 +87,7 @@ class PatientChatActivity : AppCompatActivity() {
                     presetMessagesLayout.visibility = View.GONE
                 }
                 else -> {
-                    Toast.makeText(this, "Role not assigned", Toast.LENGTH_SHORT).show()
+                    Log.e("ChatActivity", "Role not assigned")
                     return@addOnSuccessListener
                 }
             }
@@ -111,10 +110,10 @@ class PatientChatActivity : AppCompatActivity() {
                     sendMessage(preset)
                 }
             } else {
-                Toast.makeText(this, "No linked user yet", Toast.LENGTH_SHORT).show()
+                Log.w("ChatActivity", "No linked user yet")
             }
         }.addOnFailureListener { e ->
-            Toast.makeText(this, "Failed to fetch user data: ${e.message}", Toast.LENGTH_SHORT).show()
+            Log.e("ChatActivity", "Failed to fetch user data: ${e.message}")
         }
     }
 
@@ -162,7 +161,7 @@ class PatientChatActivity : AppCompatActivity() {
 
     private fun sendMessage(text: String) {
         if (linkedUid.isEmpty()) {
-            Toast.makeText(this, "Cannot send message: no linked user", Toast.LENGTH_SHORT).show()
+            Log.e("ChatActivity", "Cannot send message: no linked user")
             return
         }
 
@@ -186,7 +185,7 @@ class PatientChatActivity : AppCompatActivity() {
                 )
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Failed to send message: ${e.message}", Toast.LENGTH_SHORT).show()
+                Log.e("ChatActivity", "Failed to send message: ${e.message}")
             }
     }
 
@@ -211,7 +210,7 @@ class PatientChatActivity : AppCompatActivity() {
             override fun onChildRemoved(snapshot: DataSnapshot) {}
             override fun onChildMoved(snapshot: DataSnapshot, previousChildName: String?) {}
             override fun onCancelled(error: DatabaseError) {
-                Toast.makeText(this@PatientChatActivity, "Chat listener cancelled: ${error.message}", Toast.LENGTH_SHORT).show()
+                Log.e("PatientChatActivity", "Chat listener cancelled: ${error.message}")
             }
         })
     }

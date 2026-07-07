@@ -77,7 +77,7 @@ class LinkFamilyActivity : AppCompatActivity() {
     private fun linkToPatient(familyUid: String) {
         val enteredCode = etPatientCode.text.toString().trim()
         if (enteredCode.isEmpty()) {
-            Toast.makeText(this, "Please enter a patient code", Toast.LENGTH_SHORT).show()
+            Log.w("LinkFamily", "Please enter a patient code")
             return
         }
 
@@ -106,7 +106,6 @@ class LinkFamilyActivity : AppCompatActivity() {
                         .addOnFailureListener { e ->
                             // If this fails, it's likely because of Firebase Rules (cannot write to another user's node)
                             Log.e("LinkFamily", "Failed to link: ${e.message}")
-                            Toast.makeText(this, "Failed to link: ${e.message}. Check your Firebase Rules.", Toast.LENGTH_LONG).show()
                             
                             // Fallback: Try at least to link the patient to the family member's own node
                             database.child("users").child(familyUid).child("linkedPatientId").setValue(patientUid)
@@ -117,11 +116,11 @@ class LinkFamilyActivity : AppCompatActivity() {
                                 }
                         }
                 } else {
-                    Toast.makeText(this, "Invalid patient code", Toast.LENGTH_SHORT).show()
+                    Log.w("LinkFamily", "Invalid patient code")
                 }
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Failed to fetch patient code: ${e.message}", Toast.LENGTH_SHORT).show()
+                Log.e("LinkFamily", "Failed to fetch patient code: ${e.message}")
             }
     }
 }

@@ -59,7 +59,7 @@ class PatientHomeActivity : AppCompatActivity() {
         if (permissions.all { it.value }) {
             showDevicePicker()
         } else {
-            Toast.makeText(this, "Bluetooth permissions are required", Toast.LENGTH_SHORT).show()
+            Log.e("PatientHome", "Bluetooth permissions are required")
         }
     }
 
@@ -95,7 +95,6 @@ class PatientHomeActivity : AppCompatActivity() {
 
         val user = auth.currentUser
         if (user == null) {
-            Toast.makeText(this, "Session expired. Please log in again.", Toast.LENGTH_SHORT).show()
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
             return
@@ -184,19 +183,18 @@ class PatientHomeActivity : AppCompatActivity() {
 
             override fun onCancelled(error: DatabaseError) {
                 Log.e("PatientHome", "loadPatientData:onCancelled", error.toException())
-                Toast.makeText(this@PatientHomeActivity, "Patient Data Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }
 
     private fun checkBluetoothPermissionsAndConnect() {
         if (bluetoothAdapter == null) {
-            Toast.makeText(this, "Bluetooth not supported on this device", Toast.LENGTH_SHORT).show()
+            Log.e("PatientHome", "Bluetooth not supported on this device")
             return
         }
 
         if (!bluetoothAdapter!!.isEnabled) {
-            Toast.makeText(this, "Please enable Bluetooth", Toast.LENGTH_SHORT).show()
+            Log.w("PatientHome", "Please enable Bluetooth")
             return
         }
 
@@ -239,7 +237,7 @@ class PatientHomeActivity : AppCompatActivity() {
         }
 
         if (deviceList.isEmpty()) {
-            Toast.makeText(this, "No paired devices found. Please pair your ESP32 in settings.", Toast.LENGTH_LONG).show()
+            Log.w("PatientHome", "No paired devices found")
             return
         }
 
@@ -267,7 +265,7 @@ class PatientHomeActivity : AppCompatActivity() {
         }
 
         Toast.makeText(this, "Connecting to $deviceName...", Toast.LENGTH_SHORT).show()
-        
+
         btManager.connect(device) { success ->
             runOnUiThread {
                 if (success) {
@@ -279,7 +277,7 @@ class PatientHomeActivity : AppCompatActivity() {
                     // Let's start capturing immediately for 30s as per proposed flow
                     startEcgCapture()
                 } else {
-                    Toast.makeText(this, "Connection failed", Toast.LENGTH_SHORT).show()
+                    Log.e("PatientHome", "Connection failed")
                     tvHeartStatus.text = "Device Status: FAILED"
                 }
             }
@@ -321,7 +319,7 @@ class PatientHomeActivity : AppCompatActivity() {
                         response.status.lowercase().contains("processing")) {
                         tvHeartStatus.text = "ANALYSIS IN PROGRESS..."
                         Toast.makeText(this@PatientHomeActivity, "Data sent for AI Analysis", Toast.LENGTH_SHORT).show()
-                        
+
                         // Send STOP command to ESP32 after successful upload
                         lifecycleScope.launch {
                             btManager.sendStop()
@@ -506,7 +504,6 @@ class PatientHomeActivity : AppCompatActivity() {
 
             override fun onCancelled(error: DatabaseError) {
                 Log.e("PatientHome", "loadTodayECG:onCancelled", error.toException())
-                Toast.makeText(this@PatientHomeActivity, "ECG Load Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }
@@ -551,7 +548,7 @@ class PatientHomeActivity : AppCompatActivity() {
         try {
             startActivity(Intent.createChooser(intent, "Send Email"))
         } catch (e: Exception) {
-            Toast.makeText(this, "No email app found.", Toast.LENGTH_SHORT).show()
+            Log.e("PatientHome", "No email app found")
         }
     }
 

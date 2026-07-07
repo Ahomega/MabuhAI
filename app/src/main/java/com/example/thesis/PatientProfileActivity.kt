@@ -116,7 +116,7 @@ class PatientProfileActivity : AppCompatActivity() {
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Toast.makeText(this@PatientProfileActivity, "Error: ${error.message}", Toast.LENGTH_SHORT).show()
+                Log.e("PatientProfile", "Error: ${error.message}")
             }
         })
     }

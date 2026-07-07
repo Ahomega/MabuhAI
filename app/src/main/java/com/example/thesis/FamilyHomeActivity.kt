@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.ImageButton
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.XAxis
@@ -37,7 +36,7 @@ class FamilyHomeActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (!isGranted) {
-            Toast.makeText(this, "Notification permission denied", Toast.LENGTH_SHORT).show()
+            Log.w("FamilyHomeActivity", "Notification permission denied")
         }
     }
 
@@ -59,7 +58,6 @@ class FamilyHomeActivity : AppCompatActivity() {
         // Check if user is logged in
         val firebaseUser = FirebaseAuth.getInstance().currentUser
         if (firebaseUser == null) {
-            Toast.makeText(this, "Session expired. Please log in again.", Toast.LENGTH_SHORT).show()
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
             return
@@ -83,7 +81,7 @@ class FamilyHomeActivity : AppCompatActivity() {
                 Log.d("FamilyHomeActivity", "Family email: $familyEmail")
 
                 if (familyEmail == null) {
-                    Toast.makeText(this, "No email found for family account.", Toast.LENGTH_SHORT).show()
+                    Log.w("FamilyHomeActivity", "No email found for family account.")
                 }
             }
 
@@ -94,7 +92,7 @@ class FamilyHomeActivity : AppCompatActivity() {
                 Log.d("FamilyHomeActivity", "Linked patient ID: $linkedPatientId")
 
                 if (linkedPatientId.isEmpty()) {
-                    Toast.makeText(this, "No linked patient found.", Toast.LENGTH_LONG).show()
+                    Log.w("FamilyHomeActivity", "No linked patient found.")
                 } else {
                     loadPatientData(linkedPatientId)
                     loadLatestECG(linkedPatientId)
@@ -103,7 +101,6 @@ class FamilyHomeActivity : AppCompatActivity() {
             }
             .addOnFailureListener {
                 Log.e("FamilyHomeActivity", "Failed to fetch linked patient ID: ${it.message}")
-                Toast.makeText(this, "Failed to fetch linked patient ID.", Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -151,7 +148,6 @@ class FamilyHomeActivity : AppCompatActivity() {
                 if (error.code == DatabaseError.PERMISSION_DENIED) {
                     tvHeartStatus.text = "STATUS : PERMISSION DENIED"
                 }
-                Toast.makeText(this@FamilyHomeActivity, "Patient Data Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }
@@ -184,7 +180,6 @@ class FamilyHomeActivity : AppCompatActivity() {
 
             override fun onCancelled(error: DatabaseError) {
                 Log.e("FamilyHome", "loadLatestECG:onCancelled", error.toException())
-                Toast.makeText(this@FamilyHomeActivity, "ECG Load Error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }

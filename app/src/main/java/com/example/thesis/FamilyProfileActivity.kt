@@ -112,7 +112,7 @@ class FamilyProfileActivity : AppCompatActivity() {
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Toast.makeText(this@FamilyProfileActivity, "Error: ${error.message}", Toast.LENGTH_SHORT).show()
+                Log.e("FamilyProfile", "Error: ${error.message}")
             }
         })
     }
